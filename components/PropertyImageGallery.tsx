@@ -26,15 +26,11 @@ export default function PropertyImageGallery({
         async function fetchImages() {
             try {
                 const res = await getPropertyImagesUser(propertyId);
-                const urls = res.data.map(
-                    (img) => `http://localhost:8080${img.url}`
-                );
-                const allImages = urls.length > 0
-                    ? urls
-                    : [`http://localhost:8080${coverImageUrl}`];
+                const urls = res.data.map((img) => img.url);
+                const allImages = urls.length > 0 ? urls : [coverImageUrl];
                 setImages(allImages);
             } catch (e) {
-                setImages([`http://localhost:8080${coverImageUrl}`]);
+                setImages([coverImageUrl]);
             } finally {
                 setLoading(false);
             }

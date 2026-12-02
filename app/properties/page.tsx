@@ -38,7 +38,6 @@ import {
 } from '@/components/ui/tabs';
 // import { useSearchParams } from 'next/navigation';
 import { getAllProperties, getPropertiesCount, PropertyFilterParams } from '@/lib/services/property.service';
-import { getUserFavoriteIds } from '@/lib/services/favorites.service';
 import SearchAutocomplete from '@/components/SearchAutoComplete';
 
 interface Property {
@@ -144,8 +143,6 @@ const Properties = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage] = useState(12);
 
-  const [favoriteIds, setFavoriteIds] = useState<number[]>([]);
-  const API_URL = "https://vp-backend-production-2fef.up.railway.app";
 
   // Debounce search
   useEffect(() => {
@@ -230,15 +227,6 @@ const Properties = () => {
     fetchProperties();
   }, [buildServerParams]);
 
-  useEffect(() => {
-    fetchFavorites();
-  }, []);
-
-  async function fetchFavorites() {
-    const ids = await getUserFavoriteIds();
-    setFavoriteIds(ids);
-  }
-
   async function fetchProperties() {
     try {
       setLoading(true);
@@ -270,18 +258,10 @@ const Properties = () => {
         year_constructed: item.year_constructed,
         sale_type: item.sale_type,
         created_at: item.created_at,
-        cover_image_url: item.cover_image_url
-          ? item.cover_image_url.startsWith('http')
-            ? item.cover_image_url
-            : `${API_URL}${item.cover_image_url}`
-          : null,
+        cover_image_url: item.cover_image_url || null,
         property_type_id: item.property_type_id,
         user_id: item.user_id,
-        image: item.cover_image_url
-          ? item.cover_image_url.startsWith('http')
-            ? item.cover_image_url
-            : `${API_URL}${item.cover_image_url}`
-          : 'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=800',
+        image: item.cover_image_url || 'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=800',
 
         location: `${item.district}, ${item.regency}, ${item.province}`,
         area: item.land_area || item.building_area || 0,
@@ -733,7 +713,6 @@ const Properties = () => {
                         area={property.area || property.land_area || property.building_area || 0}
                         status={property.status}
                         isNew={property.isNew}
-                        initialLiked={favoriteIds.includes(property.id!)}
                       />
                     </a>
                   ))}

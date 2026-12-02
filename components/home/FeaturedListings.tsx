@@ -6,11 +6,9 @@ import { Button } from "@/components/ui/button";
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { getAllProperties } from "@/lib/services/property.service";
-import { getUserFavoriteIds } from "@/lib/services/favorites.service";
 
 const FeaturedListings = () => {
   const [properties, setProperties] = useState<any[]>([]);
-  const [favoriteIds, setFavoriteIds] = useState<number[]>([]);
   const [loading, setLoading] = useState(true);
   const sectionRef = useRef<HTMLElement>(null);
 
@@ -49,18 +47,14 @@ const FeaturedListings = () => {
 
   async function fetchData() {
     try {
-      // Fetch properties dan favorites secara paralel
-      const [propertiesRes, userFavoriteIds] = await Promise.all([
-        getAllProperties({ page: 1, limit: 9 }),
-        getUserFavoriteIds(),
-      ]);
+      const propertiesRes = await getAllProperties({ page: 1, limit: 9 });
 
       // Handle berbagai kemungkinan struktur response
       const propertyData = Array.isArray(propertiesRes.data) ? propertiesRes.data : [];
 
       const mapped = propertyData.map((item: any) => ({
         id: item.id,
-        image: `http://localhost:8080${item.cover_image_url}`,
+        image: item.cover_image_url,
         title: item.title,
         location: `${item.district}, ${item.regency}`,
         price: formatRupiah(item.price),
@@ -71,7 +65,6 @@ const FeaturedListings = () => {
       }));
 
       setProperties(mapped);
-      setFavoriteIds(userFavoriteIds);
     } catch (error) {
       console.error(error);
     } finally {
@@ -158,10 +151,7 @@ const FeaturedListings = () => {
             <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 md:gap-8">
               {properties.map((property) => (
                 <Link key={property.id} href={`/property/${property.id}`} className="block fl-card">
-                  <PropertyCard
-                    {...property}
-                    initialLiked={favoriteIds.includes(property.id)}
-                  />
+                  <PropertyCard {...property} />
                 </Link>
               ))}
             </div>

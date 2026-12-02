@@ -26,7 +26,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import PropertyMap from "@/components/PropertyMap";
 import PropertyImageGallery from "@/components/PropertyImageGallery";
-import FavoriteButton from "@/components/FavoriteButton";
 
 interface Props {
     params: Promise<{ id: string }>;
@@ -34,8 +33,6 @@ interface Props {
 
 export default async function PropertyDetail({ params }: Props) {
     const { id } = await params;
-
-    console.log("PARAM ID:", id);
 
     const res = await getPropertyById(id);
 
@@ -346,9 +343,6 @@ export default async function PropertyDetail({ params }: Props) {
                                                 Email
                                             </a>
                                         </Button>
-
-                                        {/* ✅ FavoriteButton menggantikan tombol statis */}
-                                        <FavoriteButton propertyId={property.id} propertyTitle={property.title} />
                                     </CardContent>
                                 </Card>
 
