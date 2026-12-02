@@ -1,0 +1,8 @@
+services:
+  grafkom-fp:
+    build: .
+    image: grafkom-fp:latest
+    container_name: grafkom-fp
+    ports:
+      - "8083:3000"
+    restart: unless-stopped

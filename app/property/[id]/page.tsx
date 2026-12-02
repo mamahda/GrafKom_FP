@@ -20,6 +20,7 @@ import {
     MessageCircle,
     ChevronRight,
     Check,
+    Box,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -180,6 +181,19 @@ export default async function PropertyDetail({ params }: Props) {
                                         coverImageUrl={property.cover_image_url}
                                         title={property.title}
                                     />
+
+                                    {/* 3D Model */}
+                                    {property.model_url && (
+                                        <Button
+                                            className="w-full h-12 text-base bg-victoria-navy hover:bg-victoria-maroon text-white"
+                                            asChild
+                                        >
+                                            <a href={property.model_url} target="_blank" rel="noopener noreferrer">
+                                                <Box className="w-5 h-5 mr-2" />
+                                                Lihat Model 3D Rumah
+                                            </a>
+                                        </Button>
+                                    )}
 
                                     {/* Price Section */}
                                     <Card className="bg-gradient-to-br from-victoria-red via-victoria-muted-red to-victoria-maroon text-white border-0">
