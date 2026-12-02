@@ -27,6 +27,7 @@ export interface Property {
     latitude: number;
     longitude: number;
     images?: string[]; // gallery URLs; cover_image_url is used when empty
+    model_url?: string; // URL of the interactive 3D viewer, if any
 }
 
 export interface GetAllPropertyResponse {

@@ -55,7 +55,8 @@
     "property_type_id": 1,
     "user_id": 1,
     "latitude": -6.378,
-    "longitude": 106.912
+    "longitude": 106.912,
+    "model_url": "/models/rumah-2/index.html"
   },
   {
     "id": 3,
