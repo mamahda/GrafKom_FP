@@ -59,12 +59,12 @@ def srgb(h):
 # ---------------------------------------------------------------- materials
 # key: (warna_hex, roughness, metallic, tekstur, periode_uv_m, kuat_normal, alpha)
 MAT_SPEC = {
-    "Cat_Dinding_Dalam": ("#EEE8D6", 0.85, 0.0, None, 1.0, 0, 1),
-    "Cat_Dinding_Luar":  ("#F3F2EE", 0.85, 0.0, None, 1.0, 0, 1),
+    "Cat_Dinding_Dalam": ("#EEE8D6", 0.88, 0.0, "plester", 1.0, 0.5, 1),
+    "Cat_Dinding_Luar":  ("#F3F2EE", 0.88, 0.0, "plester", 1.0, 0.5, 1),
     "Keramik40_Putih":   ("#FFFFFF", 0.12, 0.0, "keramik40_putih", 0.8, 0.6, 1),
     "Keramik20_Abu":     ("#FFFFFF", 0.35, 0.0, "keramik20_abu", 0.4, 0.6, 1),
     "Keramik_Dinding_KM": ("#FFFFFF", 0.10, 0.0, "keramik_dinding_km", 0.5, 0.4, 1),
-    "Plafon":            ("#F7F7F5", 0.9, 0.0, None, 1.0, 0, 1),
+    "Plafon":            ("#F7F7F5", 0.9, 0.0, "plester", 1.5, 0.3, 1),
     "Paving_Carport":    ("#FFFFFF", 0.8, 0.0, "paving_carport", 0.9, 1.0, 1),
     "Rumput":            ("#FFFFFF", 0.95, 0.0, "rumput", 2.0, 0.8, 1),
     "Tanah":             ("#FFFFFF", 0.95, 0.0, "tanah", 2.0, 0.8, 1),
@@ -87,10 +87,73 @@ MAT_SPEC = {
     "Daun":              ("#3F6B2A", 0.8, 0.0, None, 1.0, 0, 1),
     "Daun_Tua":          ("#2E5320", 0.8, 0.0, None, 1.0, 0, 1),
     "Batang":            ("#5A4632", 0.9, 0.0, None, 1.0, 0, 1),
-    "Tetangga":          ("#DAD7D0", 0.9, 0.0, None, 1.0, 0, 1),
-    "Atap_Tetangga":     ("#6B5E57", 0.8, 0.0, None, 1.0, 0, 1),
+    "Tetangga":          ("#DAD7D0", 0.9, 0.0, "plester", 1.0, 0.5, 1),
+    "Plint_Keramik":     ("#F2F0EB", 0.14, 0.0, None, 1.0, 0, 1),
+    "Ambang_Marmer":     ("#DCD8CF", 0.25, 0.0, None, 1.0, 0, 1),
+    "Kain_Gorden":       ("#E4DCCB", 0.95, 0.0, "linen", 0.25, 0.6, 1),
+    "Kain_Jok":          ("#B4683A", 0.9, 0.0, "linen", 0.2, 0.8, 1),
+    "Lampu_Emisi":       ("#FFF4E0", 0.4, 0.0, None, 1.0, 0, 1),
+    "Kap_Lampu":         ("#232325", 0.45, 0.6, None, 1.0, 0, 1),
+    "Pintu_Kabinet":     ("#EDE7DA", 0.42, 0.0, None, 1.0, 0, 1),
+    "Plint_Dapur":       ("#2A2A2A", 0.6, 0.0, None, 1.0, 0, 1),
+    "Atap_Tetangga":     ("#B9A99F", 0.8, 0.0, "genteng", 1.0, 1.0, 1),
 }
 _mats = {}
+
+import lingkungan_perumahan as LP  # noqa: E402  (lingkungan perumahan bersama untuk Rumah A/B/C)
+MAT_SPEC.update(LP.MAT)
+
+
+TEX_SCAN = os.path.join(PROJ, "textures_pbr")
+SCAN_INFO = {}
+
+
+# material lain yang meminjam tekstur scan (warna tetap dari tabel MAT_SPEC)
+SCAN_ALIAS = {"Tetangga": "Cat_Dinding_Luar", "Atap_Tetangga": "Genteng"}
+SCAN_ALIAS.update(LP.ALIAS)
+
+
+def scan_set(key):
+    """tekstur scan CC0 untuk kunci material ini (hasil siapkan_tekstur_scan.py), atau None"""
+    d = os.path.join(TEX_SCAN, SCAN_ALIAS.get(key, key))
+    if not os.path.exists(os.path.join(d, "albedo.jpg")):
+        return None
+    import json
+    info = json.load(open(os.path.join(d, "info.json"))) if os.path.exists(os.path.join(d, "info.json")) else {}
+    SCAN_INFO[key] = info
+    maps = {m: os.path.join(d, m + ".jpg") for m in ("albedo", "normal", "rough", "ao")}
+    if key in LP.MAT:
+        # material lingkungan dilihat dari jauh -> versi 512 px (file lingkungan jauh lebih ringan)
+        from PIL import Image
+        for m, f in list(maps.items()):
+            lo = f[:-4] + "_512.jpg"
+            if os.path.exists(f) and (not os.path.exists(lo) or os.path.getmtime(lo) < os.path.getmtime(f)):
+                Image.open(f).resize((512, 512), Image.LANCZOS).save(lo, quality=86)
+            maps[m] = lo
+    return maps, info.get("lebar_m", 1.0)
+
+
+def _img(nt, path, x, y, color=True):
+    n = nt.nodes.new("ShaderNodeTexImage")
+    n.image = bpy.data.images.load(path, check_existing=True)
+    if not color:
+        n.image.colorspace_settings.name = "Non-Color"
+    n.location = (x, y)
+    return n
+
+
+def _gltf_output_group():
+    """node group 'glTF Material Output' -> dipakai exporter untuk occlusionTexture"""
+    g = bpy.data.node_groups.get("glTF Material Output")
+    if g:
+        return g
+    g = bpy.data.node_groups.new("glTF Material Output", "ShaderNodeTree")
+    try:
+        g.interface.new_socket("Occlusion", in_out="INPUT", socket_type="NodeSocketFloat")
+    except AttributeError:
+        g.inputs.new("NodeSocketFloat", "Occlusion")
+    g.nodes.new("NodeGroupInput")
+    return g
 
 
 def material(name, key=None):
@@ -98,7 +161,7 @@ def material(name, key=None):
     if name in _mats:
         return _mats[name]
     key = key or name
-    col, rough, metal, tex, _period, nstr, alpha = MAT_SPEC[key]
+    col, rough, metal, tex, period, nstr, alpha = MAT_SPEC[key]
     m = bpy.data.materials.new("MAT_" + name)
     m.use_nodes = True
     nt = m.node_tree
@@ -106,24 +169,69 @@ def material(name, key=None):
     bsdf.inputs["Base Color"].default_value = srgb(col)
     bsdf.inputs["Roughness"].default_value = rough
     bsdf.inputs["Metallic"].default_value = metal
-    if tex:
-        img = bpy.data.images.load(os.path.join(TEX, tex + "_albedo.jpg"), check_existing=True)
-        n = nt.nodes.new("ShaderNodeTexImage")
-        n.image = img
-        n.location = (-500, 250)
-        nt.links.new(n.outputs["Color"], bsdf.inputs["Base Color"])
-        npath = os.path.join(TEX, tex + "_normal.jpg")
-        if nstr and os.path.exists(npath):
-            nimg = bpy.data.images.load(npath, check_existing=True)
-            nimg.colorspace_settings.name = "Non-Color"
-            nn = nt.nodes.new("ShaderNodeTexImage")
-            nn.image = nimg
-            nn.location = (-700, -200)
+    maps, src = None, "warna"
+    if tex and tex.startswith("kartu:"):
+        # kartu daun: tekstur RGBA, bagian transparan dibuang (alpha clip -> glTF alphaMode MASK)
+        ci = _img(nt, os.path.join(TEX, "daun_" + tex[6:] + ".png"), -800, 300)
+        nt.links.new(ci.outputs["Color"], bsdf.inputs["Base Color"])
+        gt = nt.nodes.new("ShaderNodeMath")
+        gt.operation = "GREATER_THAN"
+        gt.inputs[1].default_value = 0.5
+        gt.location = (-400, 0)
+        nt.links.new(ci.outputs["Alpha"], gt.inputs[0])
+        nt.links.new(gt.outputs[0], bsdf.inputs["Alpha"])
+        try:
+            m.surface_render_method = "DITHERED"
+        except Exception:
+            m.blend_method = "CLIP"
+        m.use_backface_culling = False
+        m.diffuse_color = srgb(col)
+        _mats[name] = m
+        m["periode_uv"] = 1.0
+        m["sumber_tekstur"] = "prosedural (kartu daun)"
+        return m
+    sc = scan_set(key)
+    if sc:
+        maps, period = sc
+        src = "scan"
+        nstr = 1.0
+    elif tex:
+        maps = {"albedo": os.path.join(TEX, tex + "_albedo.jpg"), "normal": os.path.join(TEX, tex + "_normal.jpg"),
+                "rough": os.path.join(TEX, tex + "_rough.jpg"), "ao": os.path.join(TEX, tex + "_ao.jpg")}
+        src = "prosedural"
+    if maps:
+        ci = _img(nt, maps["albedo"], -800, 300)
+        if col.upper() != "#FFFFFF":
+            # warna cat x peta detail -> exporter menulis baseColorFactor + baseColorTexture
+            mix = nt.nodes.new("ShaderNodeMix")
+            mix.data_type = "RGBA"
+            mix.blend_type = "MULTIPLY"
+            mix.inputs[0].default_value = 1.0
+            mix.location = (-400, 300)
+            nt.links.new(ci.outputs["Color"], mix.inputs[6])
+            mix.inputs[7].default_value = srgb(col)
+            nt.links.new(mix.outputs[2], bsdf.inputs["Base Color"])
+        else:
+            nt.links.new(ci.outputs["Color"], bsdf.inputs["Base Color"])
+        if os.path.exists(maps["normal"]) and nstr:
+            nn = _img(nt, maps["normal"], -800, -250, color=False)
             nm = nt.nodes.new("ShaderNodeNormalMap")
             nm.inputs["Strength"].default_value = nstr
-            nm.location = (-300, -200)
+            nm.location = (-400, -250)
             nt.links.new(nn.outputs["Color"], nm.inputs["Color"])
             nt.links.new(nm.outputs["Normal"], bsdf.inputs["Normal"])
+        if os.path.exists(maps["rough"]):
+            rn = _img(nt, maps["rough"], -800, 0, color=False)
+            nt.links.new(rn.outputs["Color"], bsdf.inputs["Roughness"])
+        if os.path.exists(maps["ao"]):
+            an = _img(nt, maps["ao"], -800, -550, color=False)
+            sep = nt.nodes.new("ShaderNodeSeparateColor")
+            sep.location = (-500, -550)
+            nt.links.new(an.outputs["Color"], sep.inputs["Color"])
+            gn = nt.nodes.new("ShaderNodeGroup")
+            gn.node_tree = _gltf_output_group()
+            gn.location = (-200, -550)
+            nt.links.new(sep.outputs["Red"], gn.inputs["Occlusion"])
     if alpha < 1:
         bsdf.inputs["Alpha"].default_value = alpha
         try:
@@ -132,7 +240,8 @@ def material(name, key=None):
             m.blend_method = "BLEND"
     m.diffuse_color = srgb(col)
     _mats[name] = m
-    m["periode_uv"] = _period
+    m["periode_uv"] = period
+    m["sumber_tekstur"] = src
     return m
 
 
@@ -146,9 +255,12 @@ class Bucket:
         self.name, self.matname, self.group = name, matname, group
         material(matname, matkey)
         self.verts, self.faces, self.uvs = [], [], []
+        self.vn, self.custom_normals = [], False
         self.props = props or {}
 
-    def add_face(self, pts):
+    def add_face(self, pts, uvs=None, nrms=None):
+        """uvs: UV eksplisit per titik (mis. kartu daun 0..1); default proyeksi dunia per periode material.
+        nrms: normal per titik (kartu daun: normal mengarah keluar dari pusat tajuk -> bayangan tajuk halus)"""
         n = (Vector(pts[1]) - Vector(pts[0])).cross(Vector(pts[2]) - Vector(pts[1]))
         if n.length < 1e-9 and len(pts) > 3:
             n = (Vector(pts[2]) - Vector(pts[0])).cross(Vector(pts[3]) - Vector(pts[0]))
@@ -156,15 +268,21 @@ class Bucket:
         p = period_of(self.matname)
         ax = max(range(3), key=lambda i: abs(n[i]))
         base = len(self.verts)
-        for q in pts:
+        for i, q in enumerate(pts):
             self.verts.append(tuple(q))
-            if ax == 2:
-                u, v = q[0], q[1]
-            elif ax == 0:
-                u, v = q[1], q[2]
+            if uvs is not None:
+                self.uvs.append(tuple(uvs[i]))
             else:
-                u, v = q[0], q[2]
-            self.uvs.append((u / p, v / p))
+                if ax == 2:
+                    u, v = q[0], q[1]
+                elif ax == 0:
+                    u, v = q[1], q[2]
+                else:
+                    u, v = q[0], q[2]
+                self.uvs.append((u / p, v / p))
+            self.vn.append(tuple(nrms[i]) if nrms is not None else tuple(n))
+        if nrms is not None:
+            self.custom_normals = True
         self.faces.append(list(range(base, base + len(pts))))
 
 
@@ -243,6 +361,17 @@ def cylinder(cx, cy, z0, z1, r, target, seg=10, r2=None):
     bm_into(bm, target, Matrix.Translation((cx, cy, (z0 + z1) / 2)))
 
 
+def rbox(x0, x1, y0, y1, z0, z1, target, r=0.01, seg=2):
+    """kotak dengan tepi tumpul (bevel) -> pantulan cahaya di tepi seperti perabot asli"""
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=1.0)
+    for v in bm.verts:
+        v.co = Vector(((x0 + x1) / 2 + v.co.x * (x1 - x0), (y0 + y1) / 2 + v.co.y * (y1 - y0), (z0 + z1) / 2 + v.co.z * (z1 - z0)))
+    r = min(r, (x1 - x0) / 2.2, (y1 - y0) / 2.2, (z1 - z0) / 2.2)
+    bmesh.ops.bevel(bm, geom=list(bm.edges), offset=r, segments=seg, affect="EDGES", profile=0.5)
+    bm_into(bm, target)
+
+
 def blob(cx, cy, cz, rx, ry, rz, target, seed=0, sub=2):
     import random
     rnd = random.Random(seed)
@@ -312,11 +441,18 @@ DOORS = []  # (nama, hinge(x,y), lebar, tinggi, rot_tertutup, sudut_buka)
 
 def wall_pieces(name, ori, pos, a0, a1, bukaan, top):
     """pecah dinding menjadi balok-balok di sekitar bukaan"""
+    # dinding panjang (mis. dinding batas kavling) melewati beberapa ruang: dipotong di setiap
+    # batas ruang agar tiap sisi dinding mendapat material ruang yang benar (bukan ruang di tengahnya)
+    ia, ib = (2, 3) if ori == "x" else (4, 5)
+    batas = sorted({r[ia] for r in L.RUANG} | {r[ib] for r in L.RUANG})
+
     def put(s0, s1, z0, z1, target=classify_wall):
-        if ori == "x":
-            box(s0, s1, pos - T / 2, pos + T / 2, z0, z1, target)
-        else:
-            box(pos - T / 2, pos + T / 2, s0, s1, z0, z1, target)
+        cuts = [s0] + [b for b in batas if s0 + 1e-3 < b < s1 - 1e-3] + [s1]
+        for u0, u1 in zip(cuts, cuts[1:]):
+            if ori == "x":
+                box(u0, u1, pos - T / 2, pos + T / 2, z0, z1, target)
+            else:
+                box(pos - T / 2, pos + T / 2, u0, u1, z0, z1, target)
 
     cur = a0
     for jenis, b0, b1, amb, kep in sorted(bukaan, key=lambda b: b[1]):
@@ -550,57 +686,86 @@ for xx in (0.05, 2.87):
     box(xx, xx + 0.08, 0.37, 0.45, 0.03, 2.78, B_BESI)
 
 # ---------------------------------------------------------------- 8. tanaman
-B_DAUN = bucket("LUAR_Tanaman_Daun", "Daun", "GRP_Luar")
-B_DAUN2 = bucket("LUAR_Tanaman_Semak", "Daun_Tua", "GRP_Luar")
+# pohon & semak dari kartu daun bertekstur (lihat tekstur_daun.py & lingkungan_perumahan.py)
+import types  # noqa: E402
+API = types.SimpleNamespace(bucket=bucket, box=box, hexa=hexa, convex_solid=convex_solid, cylinder=cylinder,
+                            rbox=rbox, blob=blob, bm_into=bm_into, prism_x=prism_x, prism_y=prism_y, G="GRP_Lingkungan")
 B_BATANG = bucket("LUAR_Tanaman_Batang", "Batang", "GRP_Luar")
+B_KAMBOJA = bucket("LUAR_Tanaman_Kartu_Kamboja", "Kartu_Kamboja", "GRP_Luar")
+B_SEMAK = bucket("LUAR_Tanaman_Kartu_Semak", "Kartu_PucukMerah", "GRP_Luar")
 # pohon kamboja di taman depan (seperti di foto)
-cylinder(5.9, 1.1, 0.05, 2.6, 0.09, B_BATANG, r2=0.06)
-blob(5.6, 1.0, 3.2, 1.3, 1.1, 0.7, B_DAUN, seed=1)
-blob(6.3, 1.5, 3.0, 0.9, 0.8, 0.55, B_DAUN, seed=2)
+LP.pohon(API, B_BATANG, B_KAMBOJA, "kamboja", 5.9, 1.1, 3.6, seed=3, z0=0.05)
 for i, (sx, sy) in enumerate([(4.6, 0.5), (5.1, 1.7), (4.6, 1.95), (6.5, 0.45), (3.3, 0.5), (3.3, 1.6)]):
-    blob(sx, sy, 0.3, 0.32, 0.3, 0.28, B_DAUN2, seed=10 + i, sub=1)
-# taman dalam: pohon kecil + semak
-cylinder(1.2, 10.5, 0.06, 1.7, 0.05, B_BATANG, r2=0.035)
-blob(1.2, 10.5, 2.1, 0.7, 0.6, 0.55, B_DAUN, seed=5)
+    LP.rumpun(B_SEMAK, sx, sy, 0.3, 0.65, seed=10 + i)
+# taman dalam: kamboja kecil + semak
+LP.pohon(API, B_BATANG, B_KAMBOJA, "kamboja", 1.2, 10.5, 2.4, seed=5, z0=0.06)
 for i, (sx, sy) in enumerate([(0.45, 9.7), (2.5, 9.7), (0.45, 10.9), (2.5, 10.95)]):
-    blob(sx, sy, 0.25, 0.28, 0.26, 0.24, B_DAUN2, seed=20 + i, sub=1)
+    LP.rumpun(B_SEMAK, sx, sy, 0.28, 0.55, seed=20 + i)
 for i in range(3):
     box(1.9, 2.4, 9.5 + i * 0.6, 9.85 + i * 0.6, 0.06, 0.09, B_BATU)
 
 # ---------------------------------------------------------------- 9. fixture & furnitur dasar
 G_FIX, G_FURN = "GRP_Fixture", "GRP_Furnitur"
-# kitchen set di dinding kanan ruang makan & dapur
+# kitchen set di dinding kanan ruang makan & dapur (badan, pintu berpanel + celah, gagang, plint, backsplash)
 k_x1 = 7 - T
 b_kab = bucket("FIX_KitchenSet_Kabinet", "Kabinet_HPL", G_FIX, props={"bisa_diganti": "warna kabinet"})
+b_door = bucket("FIX_KitchenSet_Pintu", "Pintu_Kabinet", G_FIX)
 b_top = bucket("FIX_KitchenSet_Top", "Countertop_Granit", G_FIX)
 b_ss = bucket("FIX_KitchenSet_Sink", "Stainless", G_FIX)
 b_kh = bucket("FIX_KitchenSet_Kompor", "Kaca_Hitam", G_FIX)
+b_kp = bucket("FIX_KitchenSet_Plint", "Plint_Dapur", G_FIX)
+b_bs = bucket("FIX_KitchenSet_Backsplash", "Backsplash", G_FIX, "Keramik_Dinding_KM")
 ky0, ky1 = 10.75, 12.9
-box(k_x1 - 0.6, k_x1, ky0, ky1, PEIL, PEIL + 0.82, b_kab)
-box(k_x1 - 0.62, k_x1, ky0 - 0.02, ky1, PEIL + 0.82, PEIL + 0.86, b_top)
-box(k_x1 - 0.5, k_x1 - 0.1, 12.1, 12.6, PEIL + 0.80, PEIL + 0.865, b_ss)
-box(k_x1 - 0.5, k_x1 - 0.1, 11.0, 11.6, PEIL + 0.86, PEIL + 0.875, b_kh)
-box(k_x1 - 0.35, k_x1, ky0, ky1, PEIL + 1.5, PEIL + 2.2, b_kab)
-cylinder(k_x1 - 0.15, 12.35, PEIL + 0.86, PEIL + 1.15, 0.015, b_ss)
+kx0 = k_x1 - 0.6
+box(kx0 + 0.06, k_x1, ky0, ky1, PEIL, PEIL + 0.1, b_kp)                       # plint (toe kick)
+box(kx0 + 0.02, k_x1, ky0, ky1, PEIL + 0.1, PEIL + 0.82, b_kab)               # badan kabinet
+n_d = 4
+dw = (ky1 - ky0) / n_d
+for i in range(n_d):                                                         # pintu kabinet bawah
+    ya, yb = ky0 + i * dw + 0.002, ky0 + (i + 1) * dw - 0.002
+    rbox(kx0, kx0 + 0.02, ya, yb, PEIL + 0.11, PEIL + 0.8, b_door, r=0.003)
+    hy = yb - 0.06 if i % 2 == 0 else ya + 0.06
+    box(kx0 - 0.03, kx0, hy - 0.006, hy + 0.006, PEIL + 0.55, PEIL + 0.75, b_ss)  # gagang
+rbox(k_x1 - 0.63, k_x1, ky0 - 0.03, ky1, PEIL + 0.82, PEIL + 0.86, b_top, r=0.006)
+box(k_x1 - 0.48, k_x1 - 0.12, 12.1, 12.6, PEIL + 0.78, PEIL + 0.862, b_ss)     # bak cuci
+cylinder(k_x1 - 0.06, 12.35, PEIL + 0.86, PEIL + 1.18, 0.014, b_ss)          # kran tegak
+box(k_x1 - 0.26, k_x1 - 0.06, 12.343, 12.357, PEIL + 1.14, PEIL + 1.17, b_ss)  # leher kran
+box(k_x1 - 0.5, k_x1 - 0.1, 11.0, 11.6, PEIL + 0.86, PEIL + 0.872, b_kh)      # kompor tanam
+for (cx_, cy_) in ((k_x1 - 0.38, 11.15), (k_x1 - 0.22, 11.45)):
+    cylinder(cx_, cy_, PEIL + 0.872, PEIL + 0.876, 0.08, b_ss, seg=20, r2=0.08)
+box(k_x1 - 0.012, k_x1, ky0, ky1, PEIL + 0.86, PEIL + 1.5, b_bs)               # backsplash keramik
+box(k_x1 - 0.35, k_x1, ky0, ky1, PEIL + 1.5, PEIL + 2.2, b_kab)               # kabinet atas
+for i in range(n_d):
+    ya, yb = ky0 + i * dw + 0.002, ky0 + (i + 1) * dw - 0.002
+    rbox(k_x1 - 0.37, k_x1 - 0.35, ya, yb, PEIL + 1.51, PEIL + 2.19, b_door, r=0.003)
+    hy = yb - 0.05 if i % 2 == 0 else ya + 0.05
+    box(k_x1 - 0.395, k_x1 - 0.37, hy - 0.005, hy + 0.005, PEIL + 1.53, PEIL + 1.68, b_ss)
 
-# meja makan + 4 kursi (seperti di foto)
-b_meja = bucket("FURN_MejaMakan", "Meja_Kayu", G_FURN, "Kayu_Pintu")
+# meja makan kayu oak + 4 kursi berjok kain (seperti di foto)
+b_meja = bucket("FURN_MejaMakan", "Meja_Kayu", G_FURN, "Kayu_Louver")
+b_rangka = bucket("FURN_MejaMakan_Rangka", "Kayu_Gelap", G_FURN, "Kayu_Pintu")
 mx, my = 4.75, 11.75
-box(mx - 0.6, mx + 0.6, my - 0.4, my + 0.4, PEIL + 0.72, PEIL + 0.76, b_meja)
-for dx in (-0.55, 0.51):
-    for dy in (-0.35, 0.31):
-        box(mx + dx, mx + dx + 0.04, my + dy, my + dy + 0.04, PEIL, PEIL + 0.72, b_meja)
-b_kursi = bucket("FURN_KursiMakan", "Kursi_Kain", G_FURN, "Kain_Oranye")
-b_kaki = bucket("FURN_KursiMakan_Kaki", "Meja_Kayu", G_FURN, "Kayu_Pintu")
+rbox(mx - 0.6, mx + 0.6, my - 0.4, my + 0.4, PEIL + 0.725, PEIL + 0.76, b_meja, r=0.008)
+box(mx - 0.54, mx + 0.54, my - 0.34, my - 0.32, PEIL + 0.64, PEIL + 0.725, b_rangka)  # apron
+box(mx - 0.54, mx + 0.54, my + 0.32, my + 0.34, PEIL + 0.64, PEIL + 0.725, b_rangka)
+for dx in (-0.53, 0.53):
+    for dy in (-0.33, 0.33):
+        cylinder(mx + dx, my + dy, PEIL, PEIL + 0.725, 0.018, b_rangka, seg=12, r2=0.024)
+b_kursi = bucket("FURN_KursiMakan", "Kursi_Kain", G_FURN, "Kain_Jok")
+b_kaki = bucket("FURN_KursiMakan_Kaki", "Kayu_Gelap", G_FURN, "Kayu_Pintu")
 for cx in (mx - 0.3, mx + 0.3):
     for side in (-1, 1):
-        cy = my + side * 0.62
-        box(cx - 0.21, cx + 0.21, cy - 0.21, cy + 0.21, PEIL + 0.44, PEIL + 0.5, b_kursi)
+        cy = my + side * 0.6
+        rbox(cx - 0.2, cx + 0.2, cy - 0.2, cy + 0.2, PEIL + 0.42, PEIL + 0.46, b_kaki, r=0.006)   # dudukan kayu
+        rbox(cx - 0.19, cx + 0.19, cy - 0.19, cy + 0.17 if side < 0 else cy + 0.19, PEIL + 0.46, PEIL + 0.51, b_kursi, r=0.02)
         by = cy + side * 0.19
-        box(cx - 0.21, cx + 0.21, by - 0.03, by + 0.03, PEIL + 0.5, PEIL + 1.0, b_kursi)
-        for ex in (-0.18, 0.15):
-            for ey in (-0.18, 0.15):
-                box(cx + ex, cx + ex + 0.03, cy + ey, cy + ey + 0.03, PEIL, PEIL + 0.44, b_kaki)
+        rbox(cx - 0.19, cx + 0.19, by - 0.018, by + 0.018, PEIL + 0.62, PEIL + 0.92, b_kursi, r=0.015)  # sandaran
+        for ex in (-0.17, 0.17):
+            cylinder(cx + ex, by, PEIL + 0.46, PEIL + 0.95, 0.014, b_kaki, seg=10)                # tiang sandaran
+            for ey in (-0.17, 0.17):
+                if abs((cy + ey) - by) > 0.05:
+                    cylinder(cx + ex, cy + ey, PEIL, PEIL + 0.42, 0.016, b_kaki, seg=10, r2=0.012)
+            cylinder(cx + ex, by, PEIL, PEIL + 0.42, 0.016, b_kaki, seg=10, r2=0.012)
 
 # kamar mandi: kloset duduk, wastafel, partisi shower
 b_san = bucket("FIX_KamarMandi_Sanitair", "Sanitair_Putih", G_FIX)
@@ -632,19 +797,181 @@ b_rak = bucket("FIX_Gudang_Rak", "Besi_Hitam", G_FIX)
 for zz in (0.5, 1.0, 1.5, 2.0):
     box(5.95, 6.85, 14.4, 14.85, PEIL + zz, PEIL + zz + 0.03, b_rak)
 
-# ---------------------------------------------------------------- 10. lingkungan (boleh disembunyikan)
-G_ENV = "GRP_Lingkungan"
-box(-14, 21, -8, 22, -0.05, 0.0, bucket("LINGKUNGAN_Tanah", "Beton", G_ENV))
-box(-14, 21, -7.0, -0.45, 0.0, 0.01, bucket("LINGKUNGAN_Jalan", "Aspal", G_ENV))
-box(-14, 21, -0.45, 0.0, 0.0, 0.15, B_BATU)
-for side, xs in (("Kiri", (-7.0, 0.0)), ("Kanan", (7.0, 14.0))):
-    bt = bucket(f"LINGKUNGAN_Tetangga_{side}", "Tetangga", G_ENV)
-    box(xs[0] + 0.0, xs[1], L.BANGUNAN["y0"], L.BANGUNAN["y1"], 0, H, bt)
-    box(xs[0], xs[1], L.BANGUNAN["y0"] - 0.05, L.BANGUNAN["y0"] + 0.15, H, L.TINGGI_PARAPET, bt)
-    ba = bucket(f"LINGKUNGAN_Tetangga_{side}_Atap", "Atap_Tetangga", G_ENV)
-    for y0_, y1_ in ((L.BANGUNAN["y0"] + T, Y_RIDGE), (Y_RIDGE, L.BANGUNAN["y1"] + OVH)):
-        pts = [(xs[0], y0_, z_atap(y0_)), (xs[1], y0_, z_atap(y0_)), (xs[1], y1_, z_atap(y1_)), (xs[0], y1_, z_atap(y1_))]
-        hexa(pts + [(x, y, zz + TH_ATAP) for x, y, zz in pts], ba)
+# ---------------------------------------------------------------- 9b. detail interior
+# plint keramik, list plafon, ambang jendela, gorden, sakelar, armatur lampu
+EDGE_INSET = {0.0: T, 7.0: -T, L.BANGUNAN["y0"]: T, L.BANGUNAN["y1"]: -T}
+DOOR_TYPES = ("pintu_kayu", "pintu_geser_kaca", "bukaan")
+
+
+def face_at(edge, inward):
+    """posisi muka dinding di sisi ruangan untuk garis as 'edge' (inward = +1/-1 arah ke dalam ruang)"""
+    if edge in EDGE_INSET:
+        return edge + EDGE_INSET[edge]
+    return edge + inward * T / 2
+
+
+def walls_on(ori, edge):
+    return [w for w in L.DINDING if w[1] == ori and abs(w[2] - edge) < 0.11]
+
+
+def subtract(segs, cuts):
+    out = []
+    for a, b in segs:
+        cur = [(a, b)]
+        for c0, c1 in cuts:
+            nxt = []
+            for x0, x1 in cur:
+                if c1 <= x0 or c0 >= x1:
+                    nxt.append((x0, x1))
+                else:
+                    if c0 > x0:
+                        nxt.append((x0, c0))
+                    if c1 < x1:
+                        nxt.append((c1, x1))
+            cur = nxt
+        out += cur
+    return [(a, b) for a, b in out if b - a > 0.05]
+
+
+def room_edges(r):
+    """4 sisi ruang: (orientasi dinding, garis as, arah ke dalam, rentang sepanjang dinding)"""
+    kode, nama, x0, x1, y0, y1, jenis = r
+    return [("x", y0, +1, (x0, x1)), ("x", y1, -1, (x0, x1)), ("y", x0, +1, (y0, y1)), ("y", x1, -1, (y0, y1))]
+
+
+def edge_segments(r, ori, edge, rng, cut_doors):
+    ws = walls_on(ori, edge)
+    if not ws:
+        return []
+    lo, hi = rng
+    lo = face_at(lo, +1) if lo in EDGE_INSET else lo + T / 2
+    hi = face_at(hi, -1) if hi in EDGE_INSET else hi - T / 2
+    cover = [(max(lo, w[3]), min(hi, w[4])) for w in ws if min(hi, w[4]) > max(lo, w[3])]
+    cuts = [(o[1], o[2]) for w in ws for o in w[5] if o[0] in DOOR_TYPES] if cut_doors else []
+    return subtract(cover, cuts)
+
+
+def strip(ori, face, inward, a, b, z0, z1, depth, target, rounded=False):
+    f0, f1 = (face, face + inward * depth) if inward > 0 else (face + inward * depth, face)
+    fn = rbox if rounded else box
+    if ori == "x":
+        fn(a, b, f0, f1, z0, z1, target) if not rounded else rbox(a, b, f0, f1, z0, z1, target, r=0.003)
+    else:
+        fn(f0, f1, a, b, z0, z1, target) if not rounded else rbox(f0, f1, a, b, z0, z1, target, r=0.003)
+
+
+B_PLINT = bucket("DETAIL_Plint", "Plint_Keramik", "GRP_Struktur")
+B_LIST = bucket("DETAIL_ListPlafon", "List_Plafon", "GRP_Plafon", "Plafon")
+for r in L.RUANG:
+    if r[6] != "dalam":
+        continue
+    for ori, edge, inward, rng in room_edges(r):
+        face = face_at(edge, inward)
+        if r[0] != "KamarMandi":
+            for a, b in edge_segments(r, ori, edge, rng, True):
+                strip(ori, face, inward, a, b, PEIL, PEIL + 0.08, 0.012, B_PLINT)
+        for a, b in edge_segments(r, ori, edge, rng, False):
+            # list gypsum bertingkat dua di sudut dinding-plafon
+            strip(ori, face, inward, a, b, Z_PLAFON - 0.07, Z_PLAFON, 0.012, B_LIST)
+            strip(ori, face, inward, a, b, Z_PLAFON - 0.035, Z_PLAFON, 0.035, B_LIST)
+
+
+def side_room(ori, pos, mid, inward):
+    px, py = (mid, pos + inward * 0.3) if ori == "x" else (pos + inward * 0.3, mid)
+    rr = room_at(px, py)
+    return rr if rr and rr[6] == "dalam" else None
+
+
+B_AMBANG = bucket("DETAIL_AmbangJendela", "Ambang_Marmer", "GRP_Bukaan")
+B_SAKELAR = bucket("DETAIL_Sakelar", "Plastik_Putih", "GRP_Fixture")
+B_REL = bucket("DETAIL_RelGorden", "Stainless", "GRP_Furnitur")
+NO_CURTAIN = ("KamarMandi", "Gudang", "RuangMakanDapur")
+gorden_i = 0
+
+
+def curtain(name, ori, face, inward, a, b, z0, z1):
+    """dua panel gorden terbuka di kiri-kanan bukaan, dengan lipatan bergelombang"""
+    bk = bucket(name, "Kain_Gorden", "GRP_Furnitur", props={"bisa_diganti": "warna gorden"})
+    off = face + inward * 0.11
+    w = b - a
+    panel = max(0.28, w * 0.28)
+    for (pa, pb) in ((a - 0.12, a - 0.12 + panel), (b + 0.12 - panel, b + 0.12)):
+        n = max(8, int((pb - pa) / 0.02))
+        pts = []
+        for i in range(n + 1):
+            t = pa + (pb - pa) * i / n
+            d = 0.035 * math.sin((t - pa) / 0.11 * math.pi * 2)
+            pts.append((t, off + inward * (0.035 + d)))
+        for i in range(n):
+            (t0, d0), (t1, d1) = pts[i], pts[i + 1]
+            if ori == "x":
+                q = [(t0, d0, z0), (t1, d1, z0), (t1, d1, z1), (t0, d0, z1)]
+            else:
+                q = [(d0, t0, z0), (d1, t1, z0), (d1, t1, z1), (d0, t0, z1)]
+            bk.add_face(q)
+    rod_d = off + inward * 0.035
+    if ori == "x":
+        cyl_x0, cyl_x1 = a - 0.2, b + 0.2
+        box(cyl_x0, cyl_x1, rod_d - 0.01, rod_d + 0.01, z1, z1 + 0.02, B_REL)
+    else:
+        box(rod_d - 0.01, rod_d + 0.01, a - 0.2, b + 0.2, z1, z1 + 0.02, B_REL)
+
+
+for name, ori, pos, a0, a1, bukaan in L.DINDING:
+    for jenis, b0, b1, amb, kep in bukaan:
+        mid = (b0 + b1) / 2
+        for inward in (+1, -1):
+            rr = side_room(ori, pos, mid, inward)
+            if not rr:
+                continue
+            face = pos + inward * T / 2
+            if name in ("Depan", "Belakang"):
+                face = (pos - T / 2 + (T if inward > 0 else 0)) if False else pos + inward * T / 2
+            if jenis == "jendela":
+                strip(ori, face - inward * T, inward, b0 - 0.03, b1 + 0.03, PEIL + amb - 0.03, PEIL + amb, T + 0.04, B_AMBANG)
+            if jenis in ("jendela", "pintu_geser_kaca") and rr[0] not in NO_CURTAIN:
+                gorden_i += 1
+                zb = PEIL + 0.02 if jenis == "pintu_geser_kaca" else PEIL + max(amb - 0.25, 0.3)
+                curtain(f"FURN_Gorden_{rr[0]}_{gorden_i}", ori, face, inward, b0, b1, zb, PEIL + kep + 0.28)
+            if jenis == "pintu_kayu":
+                # sakelar di samping kusen pintu, stopkontak di bawahnya
+                sx = b1 + 0.12
+                strip(ori, face, inward, sx, sx + 0.08, PEIL + 1.35, PEIL + 1.47, 0.012, B_SAKELAR, rounded=True)
+                strip(ori, face, inward, sx, sx + 0.08, PEIL + 0.28, PEIL + 0.36, 0.012, B_SAKELAR, rounded=True)
+
+# armatur lampu downlight per ruang (emisif). Viewer membuat cahaya nyata dari objek LAMPU_*
+B_TRIM = bucket("DETAIL_TrimLampu", "Stainless", "GRP_Plafon")
+LAMPU = []
+for r in L.RUANG:
+    kode, nama, x0, x1, y0, y1, jenis = r
+    if jenis != "dalam":
+        continue
+    w, d = x1 - x0, y1 - y0
+    nx_ = 2 if w > 3.2 else 1
+    ny_ = 2 if d > 3.2 else 1
+    for i in range(nx_):
+        for j in range(ny_):
+            lx = x0 + w * (i + 0.5) / nx_
+            ly = y0 + d * (j + 0.5) / ny_
+            if kode == "RuangMakanDapur":
+                continue
+            b = bucket(f"LAMPU_{kode}_{i}{j}", "Lampu_Emisi", "GRP_Plafon",
+                       props={"ruang": nama, "jenis": "downlight", "watt": 9, "kelvin": 3000})
+            cylinder(lx, ly, Z_PLAFON - 0.012, Z_PLAFON - 0.002, 0.075, b, seg=24)
+            cylinder(lx, ly, Z_PLAFON - 0.006, Z_PLAFON - 0.001, 0.095, B_TRIM, seg=24)
+# lampu gantung di atas meja makan
+b = bucket("LAMPU_RuangMakanDapur_Gantung", "Lampu_Emisi", "GRP_Plafon",
+           props={"ruang": "Ruang Makan & Dapur", "jenis": "lampu gantung", "watt": 12, "kelvin": 2700})
+b_kap = bucket("DETAIL_KapLampuGantung", "Kap_Lampu", "GRP_Plafon")
+cylinder(mx, my, PEIL + 1.62, PEIL + 1.86, 0.2, b_kap, seg=28, r2=0.06)
+blob(mx, my, PEIL + 1.66, 0.05, 0.05, 0.05, b, sub=2)
+cylinder(mx, my, PEIL + 1.86, Z_PLAFON, 0.004, b_kap, seg=6)
+cylinder(6.2, 12.0, Z_PLAFON - 0.012, Z_PLAFON - 0.002, 0.075, bucket("LAMPU_RuangMakanDapur_Dapur", "Lampu_Emisi", "GRP_Plafon",
+         props={"ruang": "Ruang Makan & Dapur", "jenis": "downlight", "watt": 9, "kelvin": 3000}), seg=24)
+
+# ---------------------------------------------------------------- 10. lingkungan perumahan (file terpisah)
+# jalan, deret rumah tetangga, taman bermain, PJU, dll. Diekspor ke lingkungan.glb (dipakai Rumah A/B/C)
+LP.bangun(API, L.KAVLING["lebar"], L.KAVLING["panjang"])
 
 # ---------------------------------------------------------------- 11. buat objek dari bucket
 root = bpy.data.objects.new("RumahA", None)
@@ -660,6 +987,7 @@ root["sertifikat"] = "SHM"
 root["listrik_watt"] = 2200
 root["air"] = "PAM"
 root["arah_fasad"] = "Utara (asumsi dummy). Di Three.js fasad menghadap +Z"
+root["kredit_tekstur"] = "; ".join(f"{k}: {v.get('sumber', '')} ({v.get('lisensi', '')})" for k, v in SCAN_INFO.items()) or "prosedural"
 root["catatan"] = "Ukuran ruang, bukaan, dan material adalah DATA DUMMY berbasis foto & standar rumah deret."
 
 GROUP_ORDER = ["GRP_Struktur", "GRP_Lantai", "GRP_Plafon", "GRP_Atap", "GRP_Bukaan", "GRP_Fixture",
@@ -683,6 +1011,8 @@ for name, b in BUCKETS.items():
         uv.data[i].uv = b.uvs[loop.vertex_index]
     me.materials.append(_mats[b.matname])
     me.validate(clean_customdata=False)
+    if b.custom_normals:
+        me.normals_split_custom_set_from_vertices(b.vn)
     ob = bpy.data.objects.new(name, me)
     gobj, gcol = GROUPS[b.group]
     gcol.objects.link(ob)
@@ -704,6 +1034,19 @@ for name, b in BUCKETS.items():
         ob.rotation_euler = (0, 0, loc["rot"])
         for k, v in loc["props"].items():
             ob[k] = v
+
+# material lampu memancarkan cahaya (glTF: emissiveFactor + KHR_materials_emissive_strength)
+_le = _mats.get("Lampu_Emisi")
+if _le:
+    bs = _le.node_tree.nodes["Principled BSDF"]
+    bs.inputs["Emission Color"].default_value = srgb("#FFE2B8")
+    bs.inputs["Emission Strength"].default_value = 4.0
+
+for _k, (_c, _st) in LP.EMISI.items():
+    if _k in _mats:
+        _b = _mats[_k].node_tree.nodes["Principled BSDF"]
+        _b.inputs["Emission Color"].default_value = srgb(_c)
+        _b.inputs["Emission Strength"].default_value = _st
 
 # plafon: backface culling -> dari atas (mode dollhouse) plafon otomatis tak terlihat
 _mats["Plafon"].use_backface_culling = True
@@ -766,13 +1109,26 @@ os.makedirs(OUT, exist_ok=True)
 blend_path = os.path.join(OUT, "rumahA_v01.blend")
 glb_path = os.path.join(OUT, "rumahA_v01.glb")
 
-GLTF_ARGS = dict(filepath=glb_path, export_format="GLB", export_yup=True, export_apply=True,
-                 export_extras=True, export_lights=False, export_cameras=False)
-try:
-    bpy.ops.export_scene.gltf(**GLTF_ARGS, export_image_format="JPEG")
-except TypeError:
-    bpy.ops.export_scene.gltf(**GLTF_ARGS)
-print("GLB:", glb_path, os.path.getsize(glb_path) // 1024, "KB")
+env_path = os.path.join(OUT, "lingkungan.glb")
+env_col = GROUPS["GRP_Lingkungan"][1]
+env_objs = set(env_col.objects)
+
+
+def export(path, objs, img):
+    for ob in scene.objects:
+        ob.select_set(ob in objs)
+    args = dict(filepath=path, export_format="GLB", export_yup=True, export_apply=True, use_selection=True,
+                export_extras=True, export_lights=False, export_cameras=False)
+    try:
+        bpy.ops.export_scene.gltf(**args, export_image_format=img)
+    except TypeError:
+        bpy.ops.export_scene.gltf(**args)
+    print("GLB:", path, os.path.getsize(path) // 1024, "KB")
+
+
+# JPEG untuk semua tekstur; yang butuh alpha (kartu daun) otomatis tetap PNG
+export(glb_path, {o for o in scene.objects if o not in env_objs and o.name != "GRP_Lingkungan"}, "JPEG")
+export(env_path, env_objs, "JPEG")
 
 # lampu & langit hanya untuk pratinjau di Blender (tidak ikut GLB)
 sun_data = bpy.data.lights.new("Matahari_Pratinjau", "SUN")

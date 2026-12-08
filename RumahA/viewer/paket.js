@@ -25,6 +25,9 @@ const MAT = () => ({
   black: mat('black', '#151517', { r: 0.45 }), red: mat('red', '#b3262b', { r: 0.6 }), screen: mat('screen', '#0b0d12', { r: 0.15, e: '#1b2b4a', ei: 0.6 }),
   pot: mat('pot', '#b5653f', { r: 0.8 }), leaf: mat('leaf', '#3f7a3a', { r: 0.8 }), shade: mat('shade', '#f4ead8', { r: 0.9, e: '#ffcf8a', ei: 0.35 }),
   rugA: mat('rugA', '#8a8f7c', { r: 1 }), rugB: mat('rugB', '#c9c2b0', { r: 1 }),
+  sheet: mat('sheet', '#f3f1ec', { r: 0.95 }), duvet: mat('duvet', '#e6e0d4', { r: 0.95 }), throw: mat('throw', '#a8613f', { r: 0.95 }),
+  head: mat('head', '#7d8a86', { r: 0.95 }), ceramic: mat('ceramic', '#e8e2d6', { r: 0.35 }),
+  mirror: mat('mirror', '#dfe4e8', { r: 0.04, m: 1 }), rugK: mat('rugK', '#b9ab95', { r: 1 }), rugK2: mat('rugK2', '#d8cfbf', { r: 1 }),
   ledM: mat('ledM', '#ff3fd2', { e: '#ff3fd2', ei: 2.5 }), ledC: mat('ledC', '#2fe3ff', { e: '#2fe3ff', ei: 2.5 }),
   books: ['#7b2d26', '#2f4b6e', '#c8a24a', '#3d6b4f', '#8c8c86', '#d2c3a5', '#593f62'].map((c, i) => mat('book' + i, c, { r: 0.8 })),
 });
@@ -37,6 +40,16 @@ function bx(g, w, h, d, m, x = 0, y = 0, z = 0, ry = 0) {
 function cyl(g, r1, r2, h, m, x = 0, y = 0, z = 0, seg = 16) {
   const mesh = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, seg), m);
   mesh.position.set(x, y + h / 2, z); mesh.castShadow = mesh.receiveShadow = true; g.add(mesh); return mesh;
+}
+// bantal: kotak bersegmen yang 'digembungkan' ke arah bola, lalu diskalakan
+function puff(w, h, d, k = 0.45) {
+  const geo = new THREE.BoxGeometry(1, 1, 1, 10, 6, 10), p = geo.attributes.position, v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i);
+    const sph = v.clone().normalize().multiplyScalar(0.5 * Math.SQRT2 * 0.82);
+    v.lerp(sph, k); p.setXYZ(i, v.x * w, v.y * h, v.z * d);
+  }
+  geo.computeVertexNormals(); return geo;
 }
 function rnd(seed) { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
 
@@ -158,10 +171,10 @@ const F = {
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) bx(g, 0.035, 0.38, 0.035, m.walnut, sx * (w / 2 - 0.05), 0, sz * (d / 2 - 0.05));
     return g;
   },
-  karpet(w, d) {
+  karpet(w, d, a1 = 'rugA', a2 = 'rugB') {
     const m = MAT(), g = new THREE.Group();
-    const a = bx(g, w, 0.01, d, m.rugA, 0, 0.002, 0); a.castShadow = false;
-    const b = bx(g, w - 0.16, 0.012, d - 0.16, m.rugB, 0, 0.002, 0); b.castShadow = false;
+    const a = bx(g, w, 0.01, d, m[a1], 0, 0.002, 0); a.castShadow = false;
+    const b = bx(g, w - 0.16, 0.012, d - 0.16, m[a2], 0, 0.002, 0); b.castShadow = false;
     g.userData.noCollide = true;
     return g;
   },
@@ -185,6 +198,83 @@ const F = {
     b.scale.set(1, 0.6, 1); b.position.y = 0.24; b.castShadow = b.receiveShadow = true; g.add(b);
     return g;
   },
+  // ---- kamar tidur. Kasur: kepala (headboard) di -Z menempel dinding, kaki ke +Z
+  kasur(w) {
+    const m = MAT(), g = new THREE.Group(), D = 2.08, W = w + 0.06, zb = 0.04; // zb: pusat rangka (di depan headboard 8 cm)
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) bx(g, 0.06, 0.07, 0.06, m.metal, sx * (W / 2 - 0.07), 0, zb + sz * (1.0 - 0.07));
+    bx(g, W, 0.24, 2.0, m.walnut, 0, 0.07, zb);                        // rangka/divan
+    bx(g, w, 0.22, 1.97, m.sheet, 0, 0.31, zb);                        // kasur + sprei
+    const dz0 = -D / 2 + 0.08 + 0.62, dz1 = D / 2 + 0.015, dl = dz1 - dz0, dc = (dz0 + dz1) / 2;
+    bx(g, w + 0.06, 0.05, dl, m.duvet, 0, 0.53, dc);                  // bed cover di atas
+    for (const sx of [-1, 1]) bx(g, 0.03, 0.27, dl, m.duvet, sx * (w / 2 + 0.03), 0.31, dc); // jatuhan samping
+    bx(g, w + 0.06, 0.27, 0.03, m.duvet, 0, 0.31, dz1);               // jatuhan depan
+    bx(g, w + 0.07, 0.085, 0.2, m.duvet, 0, 0.53, dz0 + 0.1);          // lipatan atas selimut
+    bx(g, w + 0.1, 0.06, 0.42, m.throw, 0, 0.575, D / 2 - 0.32);       // selimut aksen di kaki kasur
+    for (const sx of [-1, 1]) bx(g, 0.035, 0.2, 0.42, m.throw, sx * (w / 2 + 0.065), 0.4, D / 2 - 0.32);
+    const n = w >= 1.4 ? 2 : 1, pw = (w - 0.12) / n - 0.04;
+    for (let i = 0; i < n; i++) {                                       // bantal (bulat lembut)
+      const px = -((n - 1) / 2) * (pw + 0.05) + i * (pw + 0.05);
+      const pil = new THREE.Mesh(puff(pw, 0.14, 0.44, 0.5), m.sheet);
+      pil.position.set(px, 0.62, -D / 2 + 0.08 + 0.3); pil.rotation.x = -0.25;
+      pil.castShadow = pil.receiveShadow = true; g.add(pil);
+    }
+    if (n === 2) { const c = new THREE.Mesh(puff(0.42, 0.4, 0.12, 0.4), m.throw); c.position.set(0.12, 0.74, -D / 2 + 0.5); c.rotation.set(-0.4, 0.12, 0.05); c.castShadow = true; g.add(c); }
+    bx(g, W, 1.08, 0.08, m.head, 0, 0, -D / 2 + 0.04);                 // headboard berlapis kain
+    const k = Math.max(2, Math.round(W / 0.4));
+    for (let i = 1; i < k; i++) bx(g, 0.012, 0.62, 0.006, m.walnut, -W / 2 + i * W / k, 0.4, -D / 2 + 0.081); // alur jahitan
+    bx(g, W + 0.02, 0.03, 0.1, m.walnut, 0, 1.08, -D / 2 + 0.05);
+    return g;
+  },
+  nakas() {
+    const m = MAT(), g = new THREE.Group();
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) bx(g, 0.025, 0.1, 0.025, m.metal, sx * 0.19, 0, sz * 0.16);
+    bx(g, 0.45, 0.42, 0.4, m.oak, 0, 0.1, 0);
+    for (const [y, h] of [[0.125, 0.17], [0.31, 0.17]]) {
+      bx(g, 0.42, h, 0.012, m.white, 0, y, 0.2);
+      bx(g, 0.1, 0.012, 0.02, m.chrome, 0, y + h - 0.04, 0.215);
+    }
+    return g;
+  },
+  lampuTidur() {
+    const m = MAT(), g = new THREE.Group();
+    const b = new THREE.Mesh(new THREE.SphereGeometry(0.085, 18, 12), m.ceramic); b.scale.y = 1.25; b.position.y = 0.1; b.castShadow = true; g.add(b);
+    cyl(g, 0.008, 0.008, 0.1, m.chrome, 0, 0.2);
+    cyl(g, 0.1, 0.14, 0.17, m.shade, 0, 0.27, 0, 24);
+    g.userData.light = { color: '#ffc98e', intensity: 0.9, y: 0.33, z: 0, dist: 2.6 };
+    return g;
+  },
+  lemari(w, d = 0.6, h = 2.1) {
+    const m = MAT(), g = new THREE.Group();
+    bx(g, w - 0.04, 0.07, d - 0.08, m.black, 0, 0, -0.02);              // plint mundur
+    bx(g, w, h - 0.07, d - 0.03, m.oak, 0, 0.07, -0.015);                // badan kayu
+    const n = Math.min(4, Math.max(2, Math.round(w / 0.5))), dw = w / n;
+    for (let i = 0; i < n; i++) {
+      const x = -w / 2 + (i + 0.5) * dw;
+      bx(g, dw - 0.006, h - 0.1, 0.02, m.white, x, 0.085, d / 2 - 0.02);
+      const hx = x + (i % 2 ? -1 : 1) * (dw / 2 - 0.05);
+      bx(g, 0.014, 0.32, 0.025, m.chrome, hx, 0.95, d / 2 + 0.003);
+      if (i === n - 1) bx(g, dw - 0.16, h - 0.5, 0.004, m.mirror, x, 0.3, d / 2 - 0.008); // satu pintu bercermin
+    }
+    return g;
+  },
+  mejaRias(w) {
+    const m = MAT(), g = new THREE.Group(), d = 0.42;
+    bx(g, w, 0.03, d, m.oak, 0, 0.72, 0);
+    bx(g, w - 0.04, 0.12, d - 0.04, m.white, 0, 0.6, -0.01);
+    bx(g, 0.18, 0.012, 0.02, m.chrome, 0, 0.66, d / 2 - 0.02);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) bx(g, 0.03, 0.6, 0.03, m.walnut, sx * (w / 2 - 0.04), 0, sz * (d / 2 - 0.04));
+    const fr = cyl(g, 0.33, 0.33, 0.025, m.walnut, 0, 0, 0, 40); fr.rotation.x = Math.PI / 2; fr.position.set(0, 1.42, -d / 2 + 0.015);
+    const mi = cyl(g, 0.305, 0.305, 0.006, m.mirror, 0, 0, 0, 40); mi.rotation.x = Math.PI / 2; mi.position.set(0, 1.42, -d / 2 + 0.03);
+    bx(g, 0.1, 0.12, 0.06, m.ceramic, -w / 2 + 0.15, 0.75, -0.05);      // kotak perhiasan
+    cyl(g, 0.025, 0.025, 0.12, m.ceramic, w / 2 - 0.15, 0.75, -0.06, 12); // botol
+    return g;
+  },
+  bangku() {
+    const m = MAT(), g = new THREE.Group();
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) bx(g, 0.025, 0.4, 0.025, m.walnut, sx * 0.13, 0, sz * 0.13);
+    const s = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.07, 24), m.throw); s.position.y = 0.43; s.castShadow = true; g.add(s);
+    return g;
+  },
   led(w, color = 'ledM') { const m = MAT(), g = new THREE.Group(); bx(g, w, 0.025, 0.012, m[color], 0, 0, 0); g.userData.noCollide = true; return g; },
 };
 
@@ -197,12 +287,29 @@ const SIDES = {
 };
 const nameOf = (o) => (o && o.name) || '';
 
-export function createPaket({ scene, model, colliders, onMaterial }) {
+// tekstur scan dari model rumah dipakai ulang untuk furnitur paket (kayu oak, kayu gelap, kain linen)
+function applyScanTextures(tx) {
+  if (!tx) return;
+  const m = MAT();
+  const use = (mt, src, keepColor) => {
+    if (!src || !src.map) return;
+    Object.assign(mt, { map: src.map, normalMap: src.normalMap || null, roughnessMap: src.roughnessMap || null, roughness: src.roughnessMap ? 1 : mt.roughness });
+    if (!keepColor) mt.color.set('#ffffff');
+    mt.needsUpdate = true;
+  };
+  use(m.oak, tx.oak); use(m.walnut, tx.dark);
+  for (const k of ['fabric', 'fabric2', 'cushion', 'red', 'sheet', 'duvet', 'throw', 'head']) use(m[k], tx.linen, true);
+}
+
+export function createPaket({ scene, model, colliders, onMaterial, textures }) {
+  applyScanTextures(textures);
+  const assets = {};
   const ray = new THREE.Raycaster();
   const struktur = [], bukaan = [], obstacles = [];
   model.getObjectByName('GRP_Struktur')?.traverse(o => o.isMesh && struktur.push(o));
   model.getObjectByName('GRP_Bukaan')?.traverse(o => o.isMesh && bukaan.push(o));
-  ['GRP_Fixture', 'GRP_Furnitur'].forEach(n => model.getObjectByName(n)?.traverse(o => o.isMesh && obstacles.push(o)));
+  // perabot yang sudah ada jadi penghalang; detail kecil (sakelar, rel) dan gorden di dinding diabaikan
+  ['GRP_Fixture', 'GRP_Furnitur'].forEach(n => model.getObjectByName(n)?.traverse(o => o.isMesh && !/^(DETAIL_|FURN_Gorden)/.test(o.name) && obstacles.push(o)));
   const wallTargets = struktur.concat(bukaan);
   const placedByRoom = {};
   const tweens = [];
@@ -315,6 +422,8 @@ export function createPaket({ scene, model, colliders, onMaterial }) {
       const S = R.sides[s]; if (!S) continue;
       for (let t = it.w / 2; t <= S.len - it.w / 2 + 1e-6; t += STEP) {
         if (!wallOk(R, s, t - it.w / 2, t + it.w / 2, allow)) continue;
+        // barang tinggi (lemari, rak) jaga jarak 15 cm dari jendela: gorden menjuntai lebih lebar dari kusennya
+        if (it.tall && R.windows.some(wn => wn.side === s && wn.a < t + it.w / 2 + 0.15 && wn.b > t - it.w / 2 - 0.15)) continue;
         const foot = rectOn(R, s, t - it.w / 2, t + it.w / 2, 0, it.d);
         if (!free(R, foot)) continue;
         const front = it.front ? rectOn(R, s, t - it.w / 2, t + it.w / 2, it.d, it.d + it.front) : null;
@@ -441,7 +550,16 @@ export function createPaket({ scene, model, colliders, onMaterial }) {
         rep.placed.push({ nama: `Bufet TV + TV ${inch}"`, alasan: tvu.why + (sofa && inch < 55 ? `; TV ${inch}" karena jarak pandang hanya ${view.toFixed(1)} m` : '') });
         if (!sofa) { rep.skipped.push({ nama: 'Sofa', alasan: 'tidak ada ruang di depan TV dengan jalur jalan yang cukup' }); return items; }
         commit(R, sofa.c);
-        items.push(put(R, F.sofa(sofa.v.w, sofa.v.d), sofa.c, { nama: sofa.v.nama }));
+        let sofaObj;
+        if (assets.sofa && sofa.v.w >= 1.5) {
+          // model sofa beludru (Wayfair, CC BY 4.0) diskalakan ke lebar sofa; origin dipusatkan di alas.
+          // sofa 2 dudukan: lebar diperkecil, tinggi & kedalaman hanya sedikit agar proporsi tetap wajar
+          sofaObj = new THREE.Group();
+          const kx = sofa.v.w / 2.19, kyz = Math.min(1, Math.max(0.88, kx * 1.12)), inner = assets.sofa.clone(true);
+          inner.scale.set(kx, kyz, kyz); inner.position.set(0.02 * kx, 0, 0.116 * kyz);
+          sofaObj.add(inner);
+        } else sofaObj = F.sofa(sofa.v.w, sofa.v.d);
+        items.push(put(R, sofaObj, sofa.c, { nama: sofa.v.nama }));
         rep.placed.push({ nama: sofa.v.nama, alasan: `menghadap TV, jarak pandang ±${view.toFixed(1)} m${sofa.c.against ? ', menempel dinding' : ', ada jalur di belakang sofa'}` });
         // meja kopi di antara sofa dan TV
         const [nx, nz] = sofa.c.n;
@@ -513,6 +631,134 @@ export function createPaket({ scene, model, colliders, onMaterial }) {
         return items;
       },
     },
+
+    kamar: {
+      nama: 'Kamar Tidur',
+      run(R, rep) {
+        const items = [], D = 2.08, SIDE = 0.55;
+        const VAR = [{ w: 1.6, nama: 'Tempat tidur queen 160×200' }, { w: 1.2, nama: 'Tempat tidur 120×200' }, { w: 0.9, nama: 'Tempat tidur single 90×200' }];
+        // jalur 55 cm di sisi kasur (mulai 45 cm dari dinding kepala, area nakas tidak dihitung)
+        const sideRect = (c, W, sign) => { const t0 = sign < 0 ? c.t - W / 2 - SIDE : c.t + W / 2; return rectOn(R, c.side, t0, t0 + SIDE, 0.45, D); };
+        const findBed = (v, foot) => {
+          const W = v.w + 0.06;
+          const sc = (c) => {
+            const open = [-1, 1].filter(sg => free(R, sideRect(c, W, sg), 1));
+            if (!open.length) return null;                        // kasur harus bisa dinaiki dari minimal satu sisi
+            if (v.w >= 1.4 && open.length < 2) return null;       // kasur ganda: dua orang naik dari dua sisi
+            let s = open.length * 2; const why = [];
+            if (open.length === 2) { s += 1 - Math.abs(c.t - R.sides[c.side].len / 2) / R.sides[c.side].len * 2; why.push('akses dari dua sisi'); }
+            else why.push('satu sisi menempel dinding agar lantai lebih lega');
+            const span = (d) => { const a = c.t - W / 2, b = c.t + W / 2; return d.side === SIDES[c.side].opp && d.b > a && d.a < b; };
+            if (R.doors.some(span)) s -= 1.5; else why.push('kaki kasur tidak lurus ke arah pintu');
+            if (R.doors.some(d => d.side === c.side)) s -= 0.5; else why.push('pintu terlihat dari kasur');
+            if (adj(c.side).some(a => winOn(R, a))) { s += 0.8; why.push('cahaya jendela dari samping, tidak silau di wajah'); }
+            const dd = R.doors.reduce((mn, d) => Math.min(mn, dist2(c.c, d.p)), Infinity);
+            if (isFinite(dd)) s += Math.min(dd, 3) * 0.3;
+            return { s, why: why.join(', '), open };
+          };
+          // semua posisi yang sah, urut dari skor terbaik (bukan hanya satu) agar bisa dicek bersama lemari
+          return wallCandidates(R, { w: W, d: D, h: 1.08, front: foot }).map(c => { const r = sc(c); return r && { ...r, c }; }).filter(Boolean).sort((a, b) => b.s - a.s);
+        };
+        const findWardrobe = () => {
+          for (const w of [1.6, 1.2, 1.0, 0.8]) {
+            const wd = best(wallCandidates(R, { w, d: 0.6, h: 2.1, tall: true, front: 0.55 }), c => {
+              const S = R.sides[c.side], corner = Math.min(c.t, S.len - c.t) - w / 2 < 0.08;
+              const dd = R.doors.reduce((mn, d) => Math.min(mn, dist2(c.c, d.p)), Infinity);
+              const why = [];
+              let s = 0;
+              if (corner) { s += 1.2; why.push('di sudut agar tengah kamar lapang'); }
+              if (isFinite(dd) && dd < 2.2) { s += 1; why.push('dekat pintu, mudah dijangkau'); }
+              return { s: s - (isFinite(dd) ? dd * 0.2 : 0), why: why.join(', ') || 'di dinding kosong yang tersisa' };
+            });
+            if (wd) { wd.w = w; return wd; }
+          }
+          return null;
+        };
+        const commitBed = (b) => { commit(R, b.c); for (const sg of b.open) mark(R, sideRect(b.c, b.v.w + 0.06, sg), 1); };
+
+        // 1. kasur: coba ukuran terbesar yang masih menyisakan tempat untuk lemari
+        const snap = R.grid.slice();
+        let chosen = null, first = null;
+        search: for (const foot of [0.6, 0.45]) for (const v of VAR) {
+          const list = findBed(v, foot);
+          for (const b of list.slice(0, 80)) {
+            Object.assign(b, { v, foot });
+            if (!first) first = b;
+            commitBed(b);
+            const ok = findWardrobe(); R.grid.set(snap);
+            if (ok) { chosen = b; break search; }
+          }
+        }
+        const bed = chosen || first;
+        if (!bed) { rep.skipped.push({ nama: 'Tempat tidur', alasan: 'tidak ada dinding polos ≥1 m dengan ruang 2,7 m di depannya' }); return items; }
+        commitBed(bed);
+        items.push(put(R, F.kasur(bed.v.w), bed.c, { nama: bed.v.nama }));
+        let why = bed.why + (bed.foot < 0.6 ? '; jalur di kaki kasur hanya 45 cm' : ', jalur 60 cm di kaki kasur');
+        if (first && chosen && first.v.w > chosen.v.w) why += `; dipilih ${Math.round(chosen.v.w * 100)} cm (bukan ${Math.round(first.v.w * 100)} cm) supaya lemari tetap muat`;
+        rep.placed.push({ nama: bed.v.nama, alasan: why });
+
+        // 2. lemari pakaian (sebelum nakas: lemari lebih penting)
+        const wd = findWardrobe();
+        if (wd) {
+          commit(R, wd.c);
+          items.push(put(R, F.lemari(wd.w), wd.c, { nama: 'Lemari pakaian' }));
+          rep.placed.push({ nama: `Lemari pakaian ${Math.round(wd.w * 100)} cm (${Math.min(4, Math.max(2, Math.round(wd.w / 0.5)))} pintu, 1 bercermin)`, alasan: wd.why + ', ruang buka pintu 55 cm' });
+        } else rep.skipped.push({ nama: 'Lemari pakaian', alasan: 'tidak ada dinding polos ≥80 cm dengan ruang buka pintu 55 cm' });
+
+        // 3. karpet di bawah 2/3 bagian bawah kasur, dipotong agar tidak menembus dinding
+        {
+          const S = R.sides[bed.c.side];
+          const t0 = Math.max(0.05, bed.c.t - bed.v.w / 2 - 0.5), t1 = Math.min(S.len - 0.05, bed.c.t + bed.v.w / 2 + 0.5);
+          const d0 = D * 0.4, d1 = Math.min(S.depthMax - 0.05, D + 0.5);
+          if (t1 - t0 > 0.8 && d1 - d0 > 0.6) {
+            const r = rectOn(R, bed.c.side, t0, t1, d0, d1);
+            items.push(put(R, F.karpet(t1 - t0, d1 - d0, 'rugK', 'rugK2'), { c: center(r), rot: bed.c.rot }, { nama: 'Karpet' }));
+          }
+        }
+        // 4. nakas + lampu tidur di kiri-kanan kepala kasur
+        let nk = 0;
+        for (const sg of [-1, 1]) {
+          const tc = bed.c.t + sg * ((bed.v.w + 0.06) / 2 + 0.29); // celah 6 cm (> 1 sel grid)
+          if (!wallOk(R, bed.c.side, tc - 0.225, tc + 0.225, ['solid', 'window'])) continue;
+          const foot = rectOn(R, bed.c.side, tc - 0.225, tc + 0.225, 0, 0.4);
+          if (!free(R, foot)) continue;
+          const c = { foot, c: center(foot), rot: bed.c.rot };
+          commit(R, c);
+          const g = put(R, F.nakas(), c, { nama: 'Nakas' });
+          attach(g, F.lampuTidur(), 0.05, 0.52, -0.03);
+          items.push(g); nk++;
+        }
+        if (nk) rep.placed.push({ nama: `${nk === 2 ? '2 nakas' : 'Nakas'} + lampu tidur`, alasan: nk === 2 ? 'di kiri-kanan kepala kasur, lampu baca untuk masing-masing sisi' : 'di sisi kepala kasur yang masih kosong (sisi satunya mepet pintu, dinding, atau lemari)' });
+        else rep.skipped.push({ nama: 'Nakas', alasan: 'sisi kepala kasur terhalang dinding/pintu' });
+
+        // 5. meja rias + bangku: cermin butuh dinding polos, cahaya idealnya dari samping
+        let vanity = null;
+        for (const w of [0.9, 0.7]) {
+          vanity = best(wallCandidates(R, { w, d: 0.42, h: 1.8, tall: true, front: 0.6 }), c => {
+            const wdist = nearestWin(R, c.c);
+            const side = adj(c.side).some(a => winOn(R, a));
+            return { s: (isFinite(wdist) ? 3 - wdist : 0) + (side ? 1.5 : 0) - (dist2(c.c, bed.c.c) < 1 ? 1 : 0), why: side ? 'cahaya alami dari samping, wajah tidak gelap di cermin' : 'di dinding polos yang tersisa' };
+          });
+          if (vanity) { vanity.w = w; break; }
+        }
+        if (vanity) {
+          commit(R, vanity.c);
+          items.push(put(R, F.mejaRias(vanity.w), vanity.c, { nama: 'Meja rias' }));
+          const st = F.bangku(), [nx, nz] = vanity.c.n;
+          st.position.set(vanity.c.c.x + nx * 0.42, R.y0, vanity.c.c.z + nz * 0.42); st.userData.nama = 'Bangku rias'; items.push(st);
+          rep.placed.push({ nama: `Meja rias ${Math.round(vanity.w * 100)} cm + cermin + bangku`, alasan: vanity.why });
+        } else rep.skipped.push({ nama: 'Meja rias', alasan: 'dinding polos sudah terpakai kasur & lemari' });
+
+        // 6. tanaman di sudut dekat jendela, kalau masih ada tempat
+        const plant = best(wallCandidates(R, { w: 0.4, d: 0.4, h: 1.0, slim: true }), c => {
+          const S = R.sides[c.side], corner = Math.min(c.t, S.len - c.t) < 0.35, wdist = nearestWin(R, c.c);
+          if (!corner) return null;
+          return { s: isFinite(wdist) ? 3 - wdist : 0, why: 'di sudut dekat jendela' };
+        });
+        if (plant) { commit(R, plant.c); items.push(put(R, F.tanaman(0.9), plant.c, { nama: 'Tanaman' })); rep.placed.push({ nama: 'Tanaman hias', alasan: plant.why }); }
+        return items;
+      },
+    },
   };
 
   // ------------------------------------------------------------ API
@@ -566,5 +812,5 @@ export function createPaket({ scene, model, colliders, onMaterial }) {
     }
   }
 
-  return { apply, clear, update, analyze, list: () => Object.entries(PAKET).map(([id, p]) => ({ id, nama: p.nama })), active: (k) => placedByRoom[k]?.paketId };
+  return { setAsset: (k, obj) => { assets[k] = obj; }, apply, clear, update, analyze, list: () => Object.entries(PAKET).map(([id, p]) => ({ id, nama: p.nama })), active: (k) => placedByRoom[k]?.paketId };
 }
