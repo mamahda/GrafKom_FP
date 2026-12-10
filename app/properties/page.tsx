@@ -45,7 +45,7 @@ interface Property {
   title: string;
   description?: string;
   price: string;
-  status: 'sale' | 'rent' | 'hot';
+  status?: 'sale' | 'rent' | 'hot';
   province?: string;
   regency?: string;
   district?: string;
@@ -240,7 +240,7 @@ const Properties = () => {
         title: item.title,
         description: item.description,
         price: item.price,
-        status: item.sale_type === 'jual' ? 'sale' : 'rent',
+        status: item.sale_type === 'jual' ? 'sale' : item.sale_type === 'sewa' ? 'rent' : undefined,
         province: item.province,
         regency: item.regency,
         district: item.district,
@@ -263,7 +263,7 @@ const Properties = () => {
         user_id: item.user_id,
         image: item.cover_image_url || 'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=800',
 
-        location: `${item.district}, ${item.regency}, ${item.province}`,
+        location: [item.district, item.regency, item.province].filter(Boolean).join(', ') || item.address || 'Lokasi belum tersedia',
         area: item.land_area || item.building_area || 0,
         priceLabel: item.sale_type === 'sewa' ? '/bulan' : undefined,
         isNew: item.created_at ? isNewProperty(item.created_at) : false,
@@ -294,8 +294,9 @@ const Properties = () => {
     return diffDays <= 7;
   }
 
-  function formatPrice(price: string): string {
-    const numPrice = parseFloat(price);
+  function formatPrice(price: string | number | null): string {
+    if (price == null) return 'Harga belum tersedia';
+    const numPrice = parseFloat(String(price));
     if (numPrice >= 1000000000) return `Rp ${(numPrice / 1000000000).toFixed(1)} M`;
     if (numPrice >= 1000000) return `Rp ${(numPrice / 1000000).toFixed(1)} Jt`;
     return `Rp ${numPrice.toLocaleString('id-ID')}`;
@@ -705,7 +706,7 @@ const Properties = () => {
                         id={property.id!}
                         image={property.image || property.cover_image_url || 'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=800'}
                         title={property.title}
-                        location={property.location || `${property.district}, ${property.regency}`}
+                        location={property.location || 'Lokasi belum tersedia'}
                         price={formatPrice(property.price)}
                         priceLabel={property.priceLabel}
                         bedrooms={property.bedrooms}

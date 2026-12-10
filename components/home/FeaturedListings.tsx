@@ -56,12 +56,12 @@ const FeaturedListings = () => {
         id: item.id,
         image: item.cover_image_url,
         title: item.title,
-        location: `${item.district}, ${item.regency}`,
+        location: [item.district, item.regency].filter(Boolean).join(", ") || item.address || "Lokasi belum tersedia",
         price: formatRupiah(item.price),
         bedrooms: item.bedrooms,
         bathrooms: item.bathrooms,
         area: item.building_area,
-        status: item.sale_type === "jual" ? "sale" : "rent",
+        status: item.sale_type === "jual" ? "sale" : item.sale_type === "sewa" ? "rent" : undefined,
       }));
 
       setProperties(mapped);
@@ -72,7 +72,8 @@ const FeaturedListings = () => {
     }
   }
 
-  function formatRupiah(price: number) {
+  function formatRupiah(price: number | null) {
+    if (price == null) return "Harga belum tersedia";
     return new Intl.NumberFormat("id-ID", {
       style: "currency",
       currency: "IDR",

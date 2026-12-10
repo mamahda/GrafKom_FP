@@ -2,7 +2,23 @@ import rumah from "@/data/rumah.json";
 import { GetAllPropertyResponse, GetPropertyByIdResponse, Property } from "../types/property";
 
 // Static data, no backend. Edit data/rumah.json to change the listings.
-const properties = rumah as Property[];
+// Nilai "[todo]" = data belum ada dari mitra; dibaca sebagai kosong (null) oleh web.
+const TODO = "[todo]";
+const DEFAULT_COVER = "/perumahan.jpg";
+
+function normalize(raw: Record<string, unknown>): Property {
+    const p = Object.fromEntries(
+        Object.entries(raw).map(([k, v]) => [k, v === TODO ? null : v])
+    ) as Record<string, unknown>;
+    return {
+        ...p,
+        cover_image_url: (p.cover_image_url as string | null) ?? DEFAULT_COVER,
+        images: (p.images as string[] | null) ?? undefined,
+        model_url: (p.model_url as string | null) ?? undefined,
+    } as Property;
+}
+
+const properties: Property[] = (rumah as Record<string, unknown>[]).map(normalize);
 
 export interface PropertyFilterParams {
     page?: number;
@@ -23,8 +39,9 @@ export interface PropertyFilterParams {
     sort?: string;               // 'newest' | 'price_asc' | 'price_desc'
 }
 
-const inRange = (v: number, min?: number, max?: number) =>
-    (min === undefined || v >= min) && (max === undefined || v <= max);
+const inRange = (v: number | null, min?: number, max?: number) =>
+    (min === undefined && max === undefined) ||
+    (v != null && (min === undefined || v >= min) && (max === undefined || v <= max));
 
 function filterProperties(p: Omit<PropertyFilterParams, "page" | "limit">): Property[] {
     const kw = p.keyword?.trim().toLowerCase();
@@ -40,8 +57,8 @@ function filterProperties(p: Omit<PropertyFilterParams, "page" | "limit">): Prop
         inRange(x.building_area, p.min_building_area, p.max_building_area) &&
         inRange(x.land_area, p.min_land_area, p.max_land_area)
     );
-    if (p.sort === "price_asc") return result.sort((a, b) => a.price - b.price);
-    if (p.sort === "price_desc") return result.sort((a, b) => b.price - a.price);
+    if (p.sort === "price_asc") return result.sort((a, b) => (a.price ?? Infinity) - (b.price ?? Infinity));
+    if (p.sort === "price_desc") return result.sort((a, b) => (b.price ?? -Infinity) - (a.price ?? -Infinity));
     return result.sort((a, b) => b.created_at.localeCompare(a.created_at));
 }
 

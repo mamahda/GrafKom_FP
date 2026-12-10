@@ -44,13 +44,26 @@ export default async function PropertyDetail({ params }: Props) {
     const property = res.data.property;
 
     // Format currency
-    const formatPrice = (price: number) => {
+    const formatPrice = (price: number | null) => {
+        if (price == null) return "Harga belum tersedia";
         return new Intl.NumberFormat("id-ID", {
             style: "currency",
             currency: "IDR",
             minimumFractionDigits: 0,
         }).format(price);
     };
+
+    // Tampilkan "-" jika data belum ada dari mitra
+    const orDash = (v: number | string | null, unit = "") =>
+        v == null || v === "" ? "-" : unit ? `${v} ${unit}` : String(v);
+
+    const fullAddress =
+        [property.address, property.district, property.regency, property.province].filter(Boolean).join(", ") ||
+        "Alamat belum tersedia";
+    const hasCoordinates = property.latitude != null && property.longitude != null;
+
+    const saleLabel =
+        property.sale_type === "jual" ? "Dijual" : property.sale_type === "sewa" ? "Disewa" : null;
 
     // Format date
     const formatDate = (dateString: string) => {
@@ -87,8 +100,8 @@ export default async function PropertyDetail({ params }: Props) {
     };
 
     const features = [
-        { icon: Bed, label: "Kamar Tidur", value: property.bedrooms, show: property.bedrooms > 0 },
-        { icon: Bath, label: "Kamar Mandi", value: property.bathrooms, show: true },
+        { icon: Bed, label: "Kamar Tidur", value: orDash(property.bedrooms), show: true },
+        { icon: Bath, label: "Kamar Mandi", value: orDash(property.bathrooms), show: true },
         { icon: Ruler, label: "Luas Tanah", value: `${property.land_area} m²`, show: true },
         { icon: Home, label: "Luas Bangunan", value: `${property.building_area} m²`, show: true },
     ];
@@ -97,24 +110,24 @@ export default async function PropertyDetail({ params }: Props) {
         building: [
             { icon: Building2, label: "Luas Bangunan", value: `${property.building_area} m²` },
             { icon: Ruler, label: "Luas Tanah", value: `${property.land_area} m²` },
-            { icon: Home, label: "Jumlah Lantai", value: `${property.floors} Lantai` },
-            { icon: Calendar, label: "Tahun Dibangun", value: property.year_constructed },
+            { icon: Home, label: "Jumlah Lantai", value: orDash(property.floors, "Lantai") },
+            { icon: Calendar, label: "Tahun Dibangun", value: orDash(property.year_constructed) },
             { icon: FileText, label: "Sertifikat", value: property.certificate },
         ],
         facilities: [
-            { icon: Bed, label: "Kamar Tidur", value: `${property.bedrooms} Kamar`, show: property.bedrooms > 0 },
-            { icon: Bath, label: "Kamar Mandi", value: `${property.bathrooms} Kamar` },
-            { icon: Car, label: "Garasi", value: `${property.garage} Mobil` },
-            { icon: Car, label: "Carport", value: `${property.carport} Mobil` },
+            { icon: Bed, label: "Kamar Tidur", value: orDash(property.bedrooms, "Kamar") },
+            { icon: Bath, label: "Kamar Mandi", value: orDash(property.bathrooms, "Kamar") },
+            { icon: Car, label: "Garasi", value: orDash(property.garage, "Mobil") },
+            { icon: Car, label: "Carport", value: orDash(property.carport, "Mobil") },
             { icon: Zap, label: "Daya Listrik", value: `${property.electricity} Watt` },
             { icon: Droplet, label: "Sumber Air", value: getWaterSource(property.water_source) },
-        ].filter(item => item.show !== false)
+        ],
     };
 
     // Get coordinates for the property
     const mapCenter = {
-        lat: property.latitude,
-        lng: property.longitude,
+        lat: property.latitude ?? 0,
+        lng: property.longitude ?? 0,
     };
 
     return (
@@ -146,9 +159,11 @@ export default async function PropertyDetail({ params }: Props) {
                                 <CardHeader className="space-y-4">
                                     {/* Badges */}
                                     <div className="flex flex-wrap items-center gap-2">
-                                        <Badge className="bg-victoria-red hover:bg-victoria-maroon text-white">
-                                            {property.sale_type === "jual" ? "Dijual" : "Disewa"}
-                                        </Badge>
+                                        {saleLabel && (
+                                            <Badge className="bg-victoria-red hover:bg-victoria-maroon text-white">
+                                                {saleLabel}
+                                            </Badge>
+                                        )}
                                         <Badge variant="secondary">
                                             {getPropertyType(property.property_type_id)}
                                         </Badge>
@@ -167,9 +182,7 @@ export default async function PropertyDetail({ params }: Props) {
                                         </h1>
                                         <div className="flex items-start gap-2 text-muted-foreground">
                                             <MapPin className="w-5 h-5 text-victoria-red flex-shrink-0 mt-0.5" />
-                                            <span className="text-base">
-                                                {property.address}, {property.district}, {property.regency}, {property.province}
-                                            </span>
+                                            <span className="text-base">{fullAddress}</span>
                                         </div>
                                     </div>
                                 </CardHeader>
@@ -311,16 +324,21 @@ export default async function PropertyDetail({ params }: Props) {
                                         <div className="w-1 h-7 bg-victoria-red rounded-full" />
                                         Lokasi Properti
                                     </CardTitle>
-                                    <CardDescription>
-                                        {property.address}, {property.district}, {property.regency}, {property.province}
-                                    </CardDescription>
+                                    <CardDescription>{fullAddress}</CardDescription>
                                 </CardHeader>
                                 <CardContent>
-                                    <PropertyMap
-                                        center={mapCenter}
-                                        address={`${property.address}, ${property.district}, ${property.regency}`}
-                                        propertyTitle={property.title}
-                                    />
+                                    {hasCoordinates ? (
+                                        <PropertyMap
+                                            center={mapCenter}
+                                            address={fullAddress}
+                                            propertyTitle={property.title}
+                                        />
+                                    ) : (
+                                        <div className="flex flex-col items-center justify-center gap-2 h-48 rounded-lg border-2 border-dashed text-muted-foreground">
+                                            <MapPin className="w-8 h-8" />
+                                            <p className="text-sm">Lokasi belum tersedia</p>
+                                        </div>
+                                    )}
                                 </CardContent>
                             </Card>
                         </div>
@@ -378,9 +396,7 @@ export default async function PropertyDetail({ params }: Props) {
                                         </div>
                                         <div className="flex justify-between items-center py-2 border-b">
                                             <span className="text-sm text-muted-foreground">Status</span>
-                                            <Badge variant="secondary">
-                                                {property.sale_type === "jual" ? "Dijual" : "Disewa"}
-                                            </Badge>
+                                            <Badge variant="secondary">{saleLabel ?? "-"}</Badge>
                                         </div>
                                         <div className="flex justify-between items-center py-2">
                                             <span className="text-sm text-muted-foreground">Dipublikasi</span>
