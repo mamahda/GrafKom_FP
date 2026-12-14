@@ -201,9 +201,9 @@ export default async function PropertyDetail({ params }: Props) {
                                             className="w-full h-12 text-base bg-victoria-navy hover:bg-victoria-maroon text-white"
                                             asChild
                                         >
-                                            <a href={property.model_url} target="_blank" rel="noopener noreferrer">
+                                            <a href={property.model_url}>
                                                 <Box className="w-5 h-5 mr-2" />
-                                                Lihat Model 3D Rumah
+                                                Tur Virtual 3D
                                             </a>
                                         </Button>
                                     )}
