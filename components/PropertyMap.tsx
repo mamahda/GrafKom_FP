@@ -22,11 +22,13 @@ export default function PropertyMap({
 
     useEffect(() => {
         let map: LeafletMap;
+        let cancelled = false; // effect dibersihkan sebelum import leaflet selesai (Strict Mode)
 
         async function initMap() {
             if (!mapRef.current || mapInstanceRef.current) return;
 
             const L = await import('leaflet');
+            if (cancelled || mapInstanceRef.current) return;
 
             map = L.map(mapRef.current).setView(
                 [center.lat, center.lng],
@@ -119,6 +121,7 @@ export default function PropertyMap({
         initMap();
 
         return () => {
+            cancelled = true;
             if (mapInstanceRef.current) {
                 mapInstanceRef.current.remove();
                 mapInstanceRef.current = null;
