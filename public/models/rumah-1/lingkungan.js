@@ -35,11 +35,12 @@ export function patchLeaf(mat) {
   mat.needsUpdate = true;
 }
 
-export function loadLingkungan({ scene, url, walkables, colliders, onProgress, onSampingMaterial }) {
+// url: file glTF lingkungan; atau root: Group yang sudah dibangun di browser (Rumah 3)
+// home: titik rumah utama, untuk memilih PJU terdekat yang diberi cahaya nyata
+export function loadLingkungan({ scene, url, root: built, home = new THREE.Vector3(3.5, 0, 0), walkables, colliders, onProgress, onSampingMaterial }) {
   const api = { root: null, ready: null, samping: [], heads: [], spots: [], mats: {} };
   api.ready = new Promise((resolve, reject) => {
-    new GLTFLoader().load(url, (g) => {
-      const root = g.scene;
+    const setup = (root) => {
       root.name = 'LINGKUNGAN';
       scene.add(root);
       root.updateMatrixWorld(true);
@@ -62,7 +63,6 @@ export function loadLingkungan({ scene, url, walkables, colliders, onProgress, o
         if (o.geometry.computeBoundsTree) o.geometry.computeBoundsTree();
       });
       // PJU: cahaya nyata untuk lampu terdekat rumah (sisanya cukup bercahaya/emisif)
-      const home = new THREE.Vector3(3.5, 0, 0);
       const pts = api.heads.map(o => ({ o, p: new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3()) }))
         .sort((a, b) => a.p.distanceTo(home) - b.p.distanceTo(home));
       for (const { o, p } of pts.slice(0, 6)) {
@@ -76,7 +76,9 @@ export function loadLingkungan({ scene, url, walkables, colliders, onProgress, o
       }
       api.root = root;
       resolve(api);
-    }, onProgress, reject);
+    };
+    if (built) setup(built);
+    else new GLTFLoader().load(url, (g) => setup(g.scene), onProgress, reject);
   });
   // dark: 0 siang .. 1 malam
   api.setNight = (dark) => {

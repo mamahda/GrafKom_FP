@@ -222,7 +222,8 @@ function createSound() {
 }
 
 // ---------------------------------------------------------------- utama
-export function createKehidupan(scene) {
+// opts.kucing: jalur kucing {x0, x1, y, z}; bawaan = bak tanaman depan Rumah A
+export function createKehidupan(scene, { kucing: K = { x0: 3.3, x1: 6.7, y: 0.3, z: -0.06 } } = {}) {
   const root = new THREE.Group(); root.name = 'KEHIDUPAN'; scene.add(root);
   const walkers = [];
   // jalur pejalan kaki di tepi jalan (z = -y Blender: aspal z 0,45..7)
@@ -276,8 +277,8 @@ export function createKehidupan(scene) {
   };
   // kucing berjalan di atas bak tanaman depan Rumah A (Blender x 3,2..6,8, tinggi 0,3)
   const cat = kucing(); root.add(cat);
-  const catS = { x: 4, dir: 1, sit: 2 };
-  cat.position.set(4, 0.3, -0.06);
+  const catS = { x: K.x0 + 0.7, dir: 1, sit: 2 };
+  cat.position.set(catS.x, K.y, K.z);
   // burung
   const flock = [];
   for (let i = 0; i < 5; i++) { const b = burung(); root.add(b); flock.push({ b, ph: i * 0.6, r: 18 + Math.random() * 10, h: 16 + Math.random() * 6, o: Math.random() * 6 }); }
@@ -349,10 +350,10 @@ export function createKehidupan(scene) {
       catS.x += catS.dir * 0.32 * dt;
       cu.body.rotation.x = 0; cu.body.position.y = 0.17;
       cu.legs.forEach((l, i) => (l.rotation.x = Math.sin(t * 7 + (i % 2) * Math.PI + (i > 1 ? 1.2 : 0)) * 0.5));
-      if (catS.x > 6.7 || catS.x < 3.3) { catS.dir *= -1; catS.x = Math.max(3.3, Math.min(6.7, catS.x)); catS.sit = 4 + Math.random() * 6; }
+      if (catS.x > K.x1 || catS.x < K.x0) { catS.dir *= -1; catS.x = Math.max(K.x0, Math.min(K.x1, catS.x)); catS.sit = 4 + Math.random() * 6; }
       if (Math.random() < dt * 0.05) catS.sit = 3 + Math.random() * 5;
     }
-    cat.position.set(catS.x, 0.3, -0.06);
+    cat.position.set(catS.x, K.y, K.z);
     cat.rotation.y = catS.dir > 0 ? Math.PI / 2 : -Math.PI / 2;
     cu.tail.forEach((s, i) => { s.rotation.x = -0.35 + (i === 0 ? -0.5 : 0); s.rotation.z = Math.sin(t * 2.2 - i * 0.6) * 0.25; });
     cu.head.rotation.y = Math.sin(t * 0.6) * 0.5;

@@ -375,7 +375,7 @@ export function createPaket({ scene, model, colliders, onMaterial, textures }) {
     // penghalang yang sudah ada (kitchen set, kloset, dll.) di bawah 1,3 m
     for (const ob of obstacles) {
       const b = new THREE.Box3().setFromObject(ob);
-      if (b.min.y > y0 + 1.3 || b.max.x < X0 || b.min.x > X1 || b.max.z < Z0 || b.min.z > Z1) continue;
+      if (b.min.y > y0 + 1.3 || b.max.y < y0 - 0.05 || b.max.x < X0 || b.min.x > X1 || b.max.z < Z0 || b.min.z > Z1) continue;
       mark(R, { x0: b.min.x - 0.05, x1: b.max.x + 0.05, z0: b.min.z - 0.05, z1: b.max.z + 0.05 }, 2);
     }
     return R;
