@@ -1,0 +1,1372 @@
+{
+ "_catatan": "DATA DUMMY. Denah ini PROYEKSI dari tampak depan (foto 01), foto interior, dan data listing (LT 240 m2 = 12x20, LB 398 m2, 2,5 lantai, KT 3+1, KM 3, garasi 1, carport 2). Ganti dengan denah asli dari pemilik lalu jalankan ulang build (JS membaca file ini langsung; Blender: Rumah4/build_rumah4.py).",
+ "_koordinat": "1 unit = 1 m. origin = pojok depan-kiri kavling, fasad menghadap +Z (di Blender -Y). (x, d): d = jarak dari batas depan kavling, z = -d. rects = [x0, x1, d0, d1] sisi DALAM dinding. Selisih 0,15 m antar ruang = tebal dinding.",
+ "meta": {
+  "judul": "Rumah 4 — 2½ lantai 12×20 (Green Valley, Citra Gran Cibubur)",
+  "lebar": 12,
+  "dalam": 20,
+  "d_fasad": 4.5,
+  "d_belakang": 18.0,
+  "d_lantai2_belakang": 11.15,
+  "tebal": 0.15,
+  "tembok_depan_tinggi": 2.5,
+  "luas_bangunan_listing": 398,
+  "kt": 3,
+  "art": 1,
+  "km": 3,
+  "kmart": 1
+ },
+ "lantai": {
+  "0": {
+   "nama": "Lantai 1 (garasi & ruang tamu)",
+   "y": 0.2,
+   "top": 3.05,
+   "ceil": 2.75
+  },
+  "1": {
+   "nama": "Lantai 2 (keluarga & kamar)",
+   "y": 3.05,
+   "top": 5.9,
+   "ceil": 5.6
+  },
+  "2": {
+   "nama": "Lantai 3 (½, kamar utama)",
+   "y": 5.9,
+   "top": 8.75,
+   "ceil": 8.45
+  }
+ },
+ "ruang": [
+  {
+   "kode": "Garasi",
+   "judul": "Garasi",
+   "lt": 0,
+   "lantai": "garasi",
+   "dinding": "luar_dalam",
+   "rects": [
+    [
+     0.15,
+     5.45,
+     4.65,
+     12.15
+    ]
+   ],
+   "desk": "Garasi memanjang di bawah teras lantai atas, gerbang besi dengan kisi kayu, plafon balok ekspos."
+  },
+  {
+   "kode": "Serbaguna",
+   "judul": "Ruang Serbaguna",
+   "lt": 0,
+   "lantai": "marmer",
+   "rects": [
+    [
+     0.15,
+     5.45,
+     12.3,
+     17.85
+    ]
+   ],
+   "desk": "Ruang santai belakang dengan pintu ke taman belakang, bisa jadi gym atau ruang bermain."
+  },
+  {
+   "kode": "RuangTamu",
+   "judul": "Ruang Tamu (void 2 lantai)",
+   "lt": 0,
+   "tinggi": 1,
+   "lantai": "marmer",
+   "rects": [
+    [
+     5.6,
+     11.85,
+     4.65,
+     10.0
+    ]
+   ],
+   "open": [
+    {
+     "r": 0,
+     "e": "d1"
+    }
+   ],
+   "desk": "Ruang tamu tinggi dua lantai dengan lampu kristal, set sofa Chesterfield, lantai marmer putih berurat."
+  },
+  {
+   "kode": "Tangga",
+   "judul": "Tangga ke Lantai 2",
+   "lt": 0,
+   "tinggi": 1,
+   "lantai": "marmer",
+   "rects": [
+    [
+     5.6,
+     7.0,
+     10.15,
+     14.5
+    ]
+   ],
+   "open": [
+    {
+     "r": 0,
+     "e": "d0"
+    },
+    {
+     "r": 0,
+     "e": "d1"
+    }
+   ],
+   "desk": "Tangga lurus pertama, railing kaca dan stainless."
+  },
+  {
+   "kode": "RuangMakan",
+   "judul": "Ruang Makan",
+   "lt": 0,
+   "lantai": "marmer",
+   "rects": [
+    [
+     7.15,
+     11.85,
+     10.15,
+     12.6
+    ]
+   ],
+   "open": [
+    {
+     "r": 0,
+     "e": "d0"
+    },
+    {
+     "r": 0,
+     "e": "d1"
+    }
+   ],
+   "desk": "Ruang makan menyatu dengan ruang tamu dan dapur."
+  },
+  {
+   "kode": "Dapur",
+   "judul": "Dapur",
+   "lt": 0,
+   "lantai": "marmer",
+   "dinding": "keramik",
+   "rects": [
+    [
+     7.15,
+     11.85,
+     12.75,
+     15.4
+    ]
+   ],
+   "open": [
+    {
+     "r": 0,
+     "e": "d0"
+    }
+   ],
+   "desk": "Kitchen set L dengan pintu cermin perunggu, backsplash motif, kompor tanam, mikrowave."
+  },
+  {
+   "kode": "Gudang",
+   "judul": "Gudang",
+   "lt": 0,
+   "lantai": "keramik",
+   "keramik": true,
+   "rects": [
+    [
+     5.6,
+     7.0,
+     14.65,
+     15.4
+    ]
+   ],
+   "desk": "Gudang di bawah tangga."
+  },
+  {
+   "kode": "KamarART",
+   "judul": "Kamar ART",
+   "lt": 0,
+   "art": 1,
+   "lantai": "keramik",
+   "rects": [
+    [
+     5.6,
+     8.1,
+     15.55,
+     17.85
+    ]
+   ],
+   "desk": "Kamar asisten rumah tangga di belakang."
+  },
+  {
+   "kode": "KamarMandiART",
+   "judul": "KM ART",
+   "lt": 0,
+   "kmart": 1,
+   "keramik": true,
+   "lantai": "keramik",
+   "rects": [
+    [
+     8.25,
+     9.55,
+     15.55,
+     17.85
+    ]
+   ],
+   "desk": "Kamar mandi asisten rumah tangga."
+  },
+  {
+   "kode": "AreaCuci",
+   "judul": "Area Cuci & Jemur",
+   "lt": 0,
+   "keramik": true,
+   "lantai": "keramik",
+   "rects": [
+    [
+     9.7,
+     11.85,
+     15.55,
+     17.85
+    ]
+   ],
+   "desk": "Mesin cuci dan jemuran, pintu ke taman belakang."
+  },
+  {
+   "kode": "RuangKeluarga",
+   "judul": "Ruang Keluarga & TV",
+   "lt": 1,
+   "lantai": "marmer",
+   "rects": [
+    [
+     0.15,
+     5.45,
+     4.65,
+     10.0
+    ],
+    [
+     0.15,
+     5.45,
+     10.15,
+     14.0
+    ]
+   ],
+   "open": [
+    {
+     "r": 0,
+     "e": "d1"
+    },
+    {
+     "r": 1,
+     "e": "d0"
+    },
+    {
+     "r": 0,
+     "e": "x1"
+    }
+   ],
+   "pusat": [
+    2.8,
+    8.0
+   ],
+   "desk": "Hall keluarga lantai 2 dengan dinding cermin lebar, pintu geser ke teras di atas garasi, dan tepi void ber-railing kaca."
+  },
+  {
+   "kode": "RuangBaca",
+   "judul": "Ruang Baca",
+   "lt": 1,
+   "lantai": "marmer",
+   "rects": [
+    [
+     0.15,
+     5.45,
+     14.15,
+     17.85
+    ]
+   ],
+   "desk": "Ruang kerja dan baca di belakang."
+  },
+  {
+   "kode": "Landing",
+   "judul": "Hall Tangga",
+   "lt": 1,
+   "lantai": "marmer",
+   "rects": [
+    [
+     5.6,
+     11.85,
+     14.65,
+     16.0
+    ]
+   ],
+   "open": [
+    {
+     "r": 0,
+     "e": "d0",
+     "a": [
+      5.6,
+      8.55
+     ]
+    }
+   ],
+   "desk": "Titik temu tangga pertama dan tangga kedua."
+  },
+  {
+   "kode": "Tangga2",
+   "judul": "Tangga ke Lantai 3",
+   "lt": 1,
+   "tinggi": 2,
+   "lantai": "marmer",
+   "rects": [
+    [
+     7.15,
+     8.55,
+     10.15,
+     14.5
+    ]
+   ],
+   "open": [
+    {
+     "r": 0,
+     "e": "d1"
+    }
+   ],
+   "desk": "Tangga kedua menuju kamar utama dan hall atas."
+  },
+  {
+   "kode": "Kamar1",
+   "judul": "Kamar Tidur 1 (Tamu)",
+   "lt": 1,
+   "kt": 1,
+   "lantai": "marmer",
+   "rects": [
+    [
+     8.7,
+     11.85,
+     10.15,
+     14.5
+    ]
+   ],
+   "desk": "Kamar tamu lantai 2, jendela ke taman belakang."
+  },
+  {
+   "kode": "KamarMandi1",
+   "judul": "Kamar Mandi Bersama",
+   "lt": 1,
+   "km": 1,
+   "keramik": true,
+   "lantai": "keramik",
+   "dinding": "keramik",
+   "rects": [
+    [
+     8.55,
+     11.85,
+     16.15,
+     17.85
+    ]
+   ],
+   "desk": "Kamar mandi bersama lantai 2."
+  },
+  {
+   "kode": "RuangKerja",
+   "judul": "Ruang Kerja",
+   "lt": 1,
+   "lantai": "marmer",
+   "rects": [
+    [
+     5.6,
+     8.4,
+     16.15,
+     17.85
+    ]
+   ],
+   "desk": "Ruang kerja kecil."
+  },
+  {
+   "kode": "KamarUtama",
+   "judul": "Kamar Tidur Utama",
+   "lt": 2,
+   "kt": 1,
+   "lantai": "marmer",
+   "rects": [
+    [
+     5.6,
+     11.85,
+     4.65,
+     8.4
+    ]
+   ],
+   "desk": "Kamar utama di atas pintu masuk, balkon kaca dengan louver di atasnya, kamar mandi dalam berbahan onyx dan emas."
+  },
+  {
+   "kode": "KamarMandiUtama",
+   "judul": "KM Utama (onyx & emas)",
+   "lt": 2,
+   "km": 1,
+   "lantai": "onyx",
+   "dinding": "onyx",
+   "rects": [
+    [
+     8.7,
+     11.85,
+     8.55,
+     11.0
+    ]
+   ],
+   "desk": "Dinding onyx abu-cokelat, bingkai cermin dan rak kuning emas, wastafel marmer melayang, bathtub bebas, shower kaca."
+  },
+  {
+   "kode": "Kamar2",
+   "judul": "Kamar Tidur 2",
+   "lt": 2,
+   "kt": 1,
+   "lantai": "marmer",
+   "rects": [
+    [
+     0.15,
+     5.45,
+     4.65,
+     8.4
+    ]
+   ],
+   "desk": "Kamar dengan tiga jendela ramping ke depan."
+  },
+  {
+   "kode": "KamarMandi2",
+   "judul": "KM Kamar 2",
+   "lt": 2,
+   "km": 1,
+   "keramik": true,
+   "lantai": "keramik",
+   "dinding": "keramik",
+   "rects": [
+    [
+     0.15,
+     2.5,
+     8.55,
+     11.0
+    ]
+   ],
+   "desk": "Kamar mandi dalam Kamar 2."
+  },
+  {
+   "kode": "HallAtas",
+   "judul": "Hall Atas",
+   "lt": 2,
+   "lantai": "marmer",
+   "rects": [
+    [
+     2.65,
+     8.55,
+     8.55,
+     10.15
+    ],
+    [
+     2.65,
+     7.0,
+     10.15,
+     11.0
+    ]
+   ],
+   "open": [
+    {
+     "r": 0,
+     "e": "d1"
+    },
+    {
+     "r": 1,
+     "e": "d0"
+    }
+   ],
+   "desk": "Hall tempat tangga kedua tiba, menghubungkan kamar utama, kamar 2, dan kamar mandi."
+  }
+ ],
+ "bukaan": [
+  {
+   "id": "Garasi_Buka",
+   "lt": 0,
+   "ax": "x",
+   "at": 4.575,
+   "a": [
+    0.15,
+    5.45
+   ],
+   "y": [
+    0,
+    2.6
+   ],
+   "k": "bukaan",
+   "ext": true
+  },
+  {
+   "id": "Depan_Kaca1",
+   "lt": 0,
+   "ax": "x",
+   "at": 4.575,
+   "a": [
+    6.45,
+    7.2
+   ],
+   "y": [
+    0,
+    2.75
+   ],
+   "k": "jendela",
+   "cols": 1,
+   "rows": [
+    0.82
+   ],
+   "merah": true,
+   "ext": true
+  },
+  {
+   "id": "Depan",
+   "lt": 0,
+   "ax": "x",
+   "at": 4.575,
+   "a": [
+    7.25,
+    8.95
+   ],
+   "y": [
+    0,
+    2.75
+   ],
+   "k": "pintuDepan",
+   "sw": 1,
+   "ext": true
+  },
+  {
+   "id": "Carport_Pintu",
+   "lt": 0,
+   "ax": "d",
+   "at": 5.525,
+   "a": [
+    2.6,
+    3.5
+   ],
+   "y": [
+    0,
+    2.2
+   ],
+   "k": "pintuDepan",
+   "sw": 1,
+   "ext": true
+  },
+  {
+   "id": "Depan_Kaca2",
+   "lt": 0,
+   "ax": "x",
+   "at": 4.575,
+   "a": [
+    9.0,
+    9.75
+   ],
+   "y": [
+    0,
+    2.75
+   ],
+   "k": "jendela",
+   "cols": 1,
+   "rows": [
+    0.82
+   ],
+   "merah": true,
+   "ext": true
+  },
+  {
+   "id": "Garasi_Tamu",
+   "lt": 0,
+   "ax": "d",
+   "at": 5.525,
+   "a": [
+    6.4,
+    7.2
+   ],
+   "y": [
+    0,
+    2.1
+   ],
+   "k": "pintu",
+   "sw": 1
+  },
+  {
+   "id": "Garasi_Serbaguna",
+   "lt": 0,
+   "ax": "x",
+   "at": 12.225,
+   "a": [
+    3.0,
+    3.9
+   ],
+   "y": [
+    0,
+    2.1
+   ],
+   "k": "pintu",
+   "sw": 1
+  },
+  {
+   "id": "Tangga_Gudang",
+   "lt": 0,
+   "ax": "x",
+   "at": 14.575,
+   "a": [
+    5.8,
+    6.6
+   ],
+   "y": [
+    0,
+    2.1
+   ],
+   "k": "pintu",
+   "sw": 1
+  },
+  {
+   "id": "Gudang_ART",
+   "lt": 0,
+   "ax": "x",
+   "at": 15.475,
+   "a": [
+    5.9,
+    6.7
+   ],
+   "y": [
+    0,
+    2.1
+   ],
+   "k": "pintu",
+   "sw": 1
+  },
+  {
+   "id": "Dapur_Cuci",
+   "lt": 0,
+   "ax": "x",
+   "at": 15.475,
+   "a": [
+    10.5,
+    11.3
+   ],
+   "y": [
+    0,
+    2.1
+   ],
+   "k": "pintu",
+   "sw": 1,
+   "kaca": true
+  },
+  {
+   "id": "Cuci_KMART",
+   "lt": 0,
+   "ax": "d",
+   "at": 9.625,
+   "a": [
+    16.4,
+    17.2
+   ],
+   "y": [
+    0,
+    2.1
+   ],
+   "k": "pintu",
+   "sw": -1,
+   "putih": true
+  },
+  {
+   "id": "ART_Jendela",
+   "lt": 0,
+   "ax": "x",
+   "at": 17.925,
+   "a": [
+    6.1,
+    7.4
+   ],
+   "y": [
+    1.0,
+    2.2
+   ],
+   "k": "jendela",
+   "cols": 2,
+   "ext": true
+  },
+  {
+   "id": "KMART_Jendela",
+   "lt": 0,
+   "ax": "x",
+   "at": 17.925,
+   "a": [
+    8.6,
+    9.2
+   ],
+   "y": [
+    1.6,
+    2.2
+   ],
+   "k": "jendela",
+   "buram": true,
+   "ext": true
+  },
+  {
+   "id": "Serbaguna_Pintu",
+   "lt": 0,
+   "ax": "x",
+   "at": 17.925,
+   "a": [
+    2.0,
+    3.6
+   ],
+   "y": [
+    0,
+    2.6
+   ],
+   "k": "geser",
+   "ext": true
+  },
+  {
+   "id": "Cuci_Roster",
+   "lt": 0,
+   "ax": "x",
+   "at": 17.925,
+   "a": [
+    10.0,
+    11.5
+   ],
+   "y": [
+    0.9,
+    2.7
+   ],
+   "k": "roster",
+   "ext": true
+  },
+  {
+   "id": "Teras_Geser",
+   "lt": 1,
+   "ax": "x",
+   "at": 4.575,
+   "a": [
+    1.7,
+    5.3
+   ],
+   "y": [
+    0,
+    2.7
+   ],
+   "k": "geser",
+   "ext": true
+  },
+  {
+   "id": "Keluarga_Jendela",
+   "lt": 1,
+   "ax": "x",
+   "at": 4.575,
+   "a": [
+    0.5,
+    1.45
+   ],
+   "y": [
+    0.3,
+    2.6
+   ],
+   "k": "jendela",
+   "cols": 1,
+   "rows": [
+    0.8
+   ],
+   "ext": true
+  },
+  {
+   "id": "Keluarga_Baca",
+   "lt": 1,
+   "ax": "x",
+   "at": 14.075,
+   "a": [
+    1.0,
+    2.0
+   ],
+   "y": [
+    0,
+    2.2
+   ],
+   "k": "pintu",
+   "sw": 1
+  },
+  {
+   "id": "Baca_Landing",
+   "lt": 1,
+   "ax": "d",
+   "at": 5.525,
+   "a": [
+    14.85,
+    15.65
+   ],
+   "y": [
+    0,
+    2.2
+   ],
+   "k": "pintu",
+   "sw": 1
+  },
+  {
+   "id": "Landing_Kamar1",
+   "lt": 1,
+   "ax": "x",
+   "at": 14.575,
+   "a": [
+    10.2,
+    11.0
+   ],
+   "y": [
+    0,
+    2.2
+   ],
+   "k": "pintu",
+   "sw": -1
+  },
+  {
+   "id": "Landing_KM1",
+   "lt": 1,
+   "ax": "x",
+   "at": 16.075,
+   "a": [
+    9.6,
+    10.3
+   ],
+   "y": [
+    0,
+    2.1
+   ],
+   "k": "pintu",
+   "sw": 1,
+   "putih": true
+  },
+  {
+   "id": "Landing_Kerja",
+   "lt": 1,
+   "ax": "x",
+   "at": 16.075,
+   "a": [
+    6.6,
+    7.4
+   ],
+   "y": [
+    0,
+    2.1
+   ],
+   "k": "pintu",
+   "sw": 1
+  },
+  {
+   "id": "Tangga2_Atas",
+   "lt": 1,
+   "ax": "x",
+   "at": 10.075,
+   "a": [
+    7.15,
+    8.55
+   ],
+   "y": [
+    2.8,
+    5.7
+   ],
+   "k": "bukaan"
+  },
+  {
+   "id": "Kamar1_Jendela",
+   "lt": 1,
+   "ax": "d",
+   "at": 11.925,
+   "a": [
+    11.4,
+    13.0
+   ],
+   "y": [
+    0.9,
+    2.5
+   ],
+   "k": "jendela",
+   "cols": 2,
+   "ext": true
+  },
+  {
+   "id": "Baca_Jendela",
+   "lt": 1,
+   "ax": "x",
+   "at": 17.925,
+   "a": [
+    1.2,
+    4.4
+   ],
+   "y": [
+    0.9,
+    2.5
+   ],
+   "k": "jendela",
+   "cols": 3,
+   "ext": true
+  },
+  {
+   "id": "KM1_Jendela",
+   "lt": 1,
+   "ax": "x",
+   "at": 17.925,
+   "a": [
+    9.6,
+    10.4
+   ],
+   "y": [
+    1.6,
+    2.4
+   ],
+   "k": "jendela",
+   "buram": true,
+   "ext": true
+  },
+  {
+   "id": "Kerja_Jendela",
+   "lt": 1,
+   "ax": "x",
+   "at": 17.925,
+   "a": [
+    6.3,
+    7.5
+   ],
+   "y": [
+    0.9,
+    2.5
+   ],
+   "k": "jendela",
+   "cols": 2,
+   "ext": true
+  },
+  {
+   "id": "KU_Balkon",
+   "lt": 2,
+   "ax": "x",
+   "at": 4.575,
+   "a": [
+    6.4,
+    9.8
+   ],
+   "y": [
+    0,
+    2.7
+   ],
+   "k": "geser",
+   "ext": true
+  },
+  {
+   "id": "KU_Jendela1",
+   "lt": 2,
+   "ax": "x",
+   "at": 4.575,
+   "a": [
+    10.3,
+    10.8
+   ],
+   "y": [
+    0.3,
+    2.5
+   ],
+   "k": "jendela",
+   "cols": 1,
+   "ext": true
+  },
+  {
+   "id": "KU_Jendela2",
+   "lt": 2,
+   "ax": "x",
+   "at": 4.575,
+   "a": [
+    11.0,
+    11.5
+   ],
+   "y": [
+    0.3,
+    2.5
+   ],
+   "k": "jendela",
+   "cols": 1,
+   "ext": true
+  },
+  {
+   "id": "K2_Jendela1",
+   "lt": 2,
+   "ax": "x",
+   "at": 4.575,
+   "a": [
+    3.4,
+    3.9
+   ],
+   "y": [
+    0.3,
+    2.5
+   ],
+   "k": "jendela",
+   "cols": 1,
+   "ext": true
+  },
+  {
+   "id": "K2_Jendela2",
+   "lt": 2,
+   "ax": "x",
+   "at": 4.575,
+   "a": [
+    4.15,
+    4.65
+   ],
+   "y": [
+    0.3,
+    2.5
+   ],
+   "k": "jendela",
+   "cols": 1,
+   "ext": true
+  },
+  {
+   "id": "K2_Jendela3",
+   "lt": 2,
+   "ax": "x",
+   "at": 4.575,
+   "a": [
+    4.9,
+    5.4
+   ],
+   "y": [
+    0.3,
+    2.5
+   ],
+   "k": "jendela",
+   "cols": 1,
+   "ext": true
+  },
+  {
+   "id": "K2_Hall",
+   "lt": 2,
+   "ax": "x",
+   "at": 8.475,
+   "a": [
+    3.2,
+    4.0
+   ],
+   "y": [
+    0,
+    2.2
+   ],
+   "k": "pintu",
+   "sw": 1
+  },
+  {
+   "id": "KU_Hall",
+   "lt": 2,
+   "ax": "x",
+   "at": 8.475,
+   "a": [
+    6.0,
+    6.8
+   ],
+   "y": [
+    0,
+    2.2
+   ],
+   "k": "pintu",
+   "sw": -1
+  },
+  {
+   "id": "KU_KM",
+   "lt": 2,
+   "ax": "x",
+   "at": 8.475,
+   "a": [
+    9.1,
+    9.8
+   ],
+   "y": [
+    0,
+    2.1
+   ],
+   "k": "pintu",
+   "sw": 1,
+   "putih": true
+  },
+  {
+   "id": "K2_KM",
+   "lt": 2,
+   "ax": "x",
+   "at": 8.475,
+   "a": [
+    0.6,
+    1.3
+   ],
+   "y": [
+    0,
+    2.1
+   ],
+   "k": "pintu",
+   "sw": 1,
+   "putih": true
+  },
+  {
+   "id": "KMU_Jendela",
+   "lt": 2,
+   "ax": "d",
+   "at": 11.925,
+   "a": [
+    9.3,
+    10.3
+   ],
+   "y": [
+    1.0,
+    2.4
+   ],
+   "k": "jendela",
+   "cols": 1,
+   "buram": true,
+   "ext": true
+  },
+  {
+   "id": "Tower_Tembus",
+   "lt": 2,
+   "ax": "x",
+   "at": 11.1,
+   "a": [
+    7.0,
+    8.7
+   ],
+   "y": [
+    0.01,
+    3.0
+   ],
+   "k": "bukaan"
+  }
+ ],
+ "tangga": [
+  {
+   "id": "T1",
+   "x": [
+    5.6,
+    7.0
+   ],
+   "dari": 10.3,
+   "ke": 14.35,
+   "y": [
+    0.2,
+    3.05
+   ],
+   "n": 16,
+   "lt": 0
+  },
+  {
+   "id": "T2",
+   "x": [
+    7.15,
+    8.55
+   ],
+   "dari": 14.35,
+   "ke": 10.3,
+   "y": [
+    3.05,
+    5.9
+   ],
+   "n": 16,
+   "lt": 1
+  }
+ ],
+ "pagar_kaca": [
+  {
+   "id": "VoidTamu",
+   "lt": 1,
+   "ax": "d",
+   "at": 5.5,
+   "a": [
+    4.65,
+    10.0
+   ],
+   "h": 1.0
+  },
+  {
+   "id": "TerasAtas",
+   "lt": 1,
+   "ax": "x",
+   "at": 0.12,
+   "a": [
+    0.1,
+    5.5
+   ],
+   "h": 1.0
+  },
+  {
+   "id": "TerasKanan",
+   "lt": 1,
+   "ax": "d",
+   "at": 5.5,
+   "a": [
+    0.12,
+    4.5
+   ],
+   "h": 1.0
+  },
+  {
+   "id": "BalkonUtama",
+   "lt": 2,
+   "ax": "x",
+   "at": 3.55,
+   "a": [
+    6.4,
+    9.8
+   ],
+   "h": 1.0
+  },
+  {
+   "id": "BalkonUtamaKiri",
+   "lt": 2,
+   "ax": "d",
+   "at": 6.4,
+   "a": [
+    3.5,
+    4.5
+   ],
+   "h": 1.0
+  },
+  {
+   "id": "BalkonUtamaKanan",
+   "lt": 2,
+   "ax": "d",
+   "at": 9.8,
+   "a": [
+    3.5,
+    4.5
+   ],
+   "h": 1.0
+  }
+ ],
+ "kamera": {
+  "Udara": [
+   [
+    -16,
+    24,
+    20
+   ],
+   [
+    6,
+    2,
+    -9
+   ]
+  ],
+  "Eksterior": [
+   [
+    2.0,
+    2.6,
+    7.4
+   ],
+   [
+    6.5,
+    4.2,
+    -4.5
+   ]
+  ],
+  "Gerbang": [
+   [
+    -30,
+    1.8,
+    5.2
+   ],
+   [
+    -4,
+    3.2,
+    -2.5
+   ]
+  ],
+  "Garasi": [
+   [
+    2.8,
+    1.7,
+    -3.4
+   ],
+   [
+    2.8,
+    1.2,
+    -10
+   ]
+  ],
+  "RuangTamu": [
+   [
+    11.0,
+    1.8,
+    -5.0
+   ],
+   [
+    7.4,
+    1.8,
+    -8.8
+   ]
+  ],
+  "Dapur": [
+   [
+    8.0,
+    1.8,
+    -13.0
+   ],
+   [
+    11.5,
+    1.0,
+    -14.5
+   ]
+  ],
+  "RuangKeluarga": [
+   [
+    1.2,
+    4.7,
+    -5.0
+   ],
+   [
+    4.6,
+    4.0,
+    -9.4
+   ]
+  ],
+  "Teras": [
+   [
+    1.2,
+    4.7,
+    -1.0
+   ],
+   [
+    4.0,
+    4.0,
+    -10
+   ]
+  ],
+  "KamarUtama": [
+   [
+    7.0,
+    7.5,
+    -5.0
+   ],
+   [
+    10.8,
+    6.9,
+    -7.8
+   ]
+  ],
+  "KamarMandiUtama": [
+   [
+    10.9,
+    7.2,
+    -8.9
+   ],
+   [
+    9.0,
+    6.6,
+    -10.7
+   ]
+  ],
+  "Kamar2": [
+   [
+    1.0,
+    7.5,
+    -4.9
+   ],
+   [
+    4.6,
+    6.9,
+    -7.8
+   ]
+  ]
+ }
+}

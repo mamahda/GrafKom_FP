@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tur Virtual 3D · Rumah Mewah 2½ Lantai Green Valley Citra Gran Cibubur | Victoria Property</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: arsitek yang tenang & presisi — alat uji model untuk tim
+   IDEA: lembar monograf arsitek: satu gambar besar yang hidup, catatan teknis di bawahnya
+   PICTURE: model 3D Rumah 4 itu sendiri: diputar, dibuka seperti rumah boneka, atau dijelajahi berjalan kaki
+   COLOUR and TYPE: mengikuti aplikasi Victoria Property: navy, merah victoria untuk yang terpilih, krem; Plus Jakarta Sans
+   LAYOUT: judul kecil, kanvas besar dengan pilihan mode di atasnya, panel kontrol yang turun jadi satu kolom di ponsel */
+:root{color-scheme:light;--bg:hsl(60 20% 99%);--ink:hsl(207 23% 28%);--mut:hsl(207 10% 45%);--con:hsl(210 25% 97%);--line:hsl(0 0% 85%);--acc:hsl(0 70% 37%);--accink:#fff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip}
+header{padding:18px max(4vw,16px) 12px;display:flex;flex-wrap:wrap;gap:6px 24px;align-items:baseline;justify-content:space-between}
+h1{font-size:clamp(24px,3.2vw,34px);line-height:1.05;margin:0;font-weight:500;text-wrap:balance}
+.spec{color:var(--mut);font-size:14px}
+.modes{display:flex;margin:0 max(4vw,16px);border:1px solid var(--ink);border-bottom:0}
+.modes button{flex:1;font:500 15px/1 "Plus Jakarta Sans",sans-serif;min-height:46px;border:0;border-right:1px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+.modes button:last-child{border-right:0}
+.modes button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.stage{position:relative;height:min(68vh,720px);min-height:380px;background:var(--con);margin:0 max(4vw,16px);overflow:hidden;user-select:none;-webkit-user-select:none}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#load{position:absolute;inset:0;display:grid;place-items:center;font-size:15px;color:var(--mut)}
+#tags{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.tag{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;border:0;background:var(--ink);color:#fff;border-radius:999px;font:500 13px/1 "Plus Jakarta Sans",sans-serif;padding:7px 9px;min-width:26px;min-height:26px;cursor:pointer;white-space:nowrap;box-shadow:0 1px 4px #0005}
+.tag span{display:none}.tag:hover span,.tag.on span{display:inline}
+.tag.on{background:var(--acc);color:var(--accink)}
+.tag::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;vertical-align:middle}
+.tag:hover::before,.tag.on::before{margin-right:6px}
+#hint{position:absolute;left:12px;top:12px;max-width:calc(100% - 24px);background:#111d;color:#fff;font-size:13px;padding:7px 10px;pointer-events:none;display:none}
+#joy{position:absolute;left:18px;bottom:18px;width:120px;height:120px;border-radius:50%;background:#1118;border:2px solid #fff8;display:none;touch-action:none}
+#knob{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px 0 0 -25px;border-radius:50%;background:#fffd}
+#cross{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff;box-shadow:0 0 0 1.5px #0008;display:none;pointer-events:none}
+.panel{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:0;margin:0 max(4vw,16px);border-top:1px solid var(--line)}
+.panel section{padding:16px 18px 18px 0;border-bottom:1px solid var(--line)}
+h2{font-size:13px;font-weight:700;margin:0 0 10px;color:var(--mut)}
+.row{display:flex;flex-wrap:wrap;gap:6px}
+button.b{font:500 14px/1 "Plus Jakarta Sans",sans-serif;min-height:40px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+button.b:hover{border-color:var(--ink)}
+button.b[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#floors button.b[aria-pressed=true],button.go{background:var(--acc);color:var(--accink);border-color:var(--acc)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.sw{width:40px;height:40px;border-radius:8px;border:1px solid var(--line);cursor:pointer;padding:0}
+.sw[aria-pressed=true]{outline:3px solid var(--acc);outline-offset:2px}
+input[type=range]{width:100%;accent-color:var(--acc);height:40px}
+.big{font-size:32px;font-weight:500;line-height:1.05;font-variant-numeric:tabular-nums}
+#info h3{margin:0 0 4px;font-size:20px;font-weight:500}
+#info p{margin:4px 0 10px;color:var(--mut);font-size:15px}
+#report{margin-top:10px;font-size:14px}
+#report ul{margin:6px 0 0;padding-left:18px}#report li{margin:3px 0}
+#report .ok{color:var(--ink)}#report .why{color:var(--mut)}#report .skip{color:#b3261e}
+.note{margin:14px max(4vw,16px) 28px;color:var(--mut);font-size:13px;max-width:70ch}
+.dis{opacity:.45;pointer-events:none}
+@media(max-width:600px){.stage{height:58vh;margin:0}.modes{margin:0;border-inline:0}.panel,.note{margin-inline:16px}header{padding-inline:16px}.tag{padding:5px 7px;min-width:20px;min-height:20px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+/* Layout: kanvas penuh layar, panel kontrol melayang di kanan dan bisa dilipat lewat tab setengah lingkaran */
+body{height:100dvh;overflow:hidden}
+.stage{position:fixed;inset:0;height:auto;min-height:0;margin:0}
+#dock{position:fixed;top:16px;bottom:16px;right:16px;width:min(380px,calc(100% - 56px));transition:transform .3s ease;z-index:2}
+#dock.shut{transform:translateX(calc(100% + 16px))}
+.side{height:100%;overflow-y:auto;overscroll-behavior:contain;background:var(--bg);border:1px solid var(--ink);border-radius:12px;box-shadow:0 6px 24px #0003}
+#back{position:fixed;left:16px;top:16px;z-index:3;display:flex;align-items:center;gap:8px;height:44px;padding:0 18px 0 14px;background:var(--bg);color:var(--ink);border-radius:22px;box-shadow:0 8px 32px #0002;text-decoration:none;font-weight:600;font-size:14px;transition:background-color .15s,color .15s}
+#back:hover{background:var(--ink);color:var(--bg)}
+#back span{font-size:20px;line-height:1}
+#hint{top:72px!important;left:16px!important}
+#lsel{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:3;display:none;gap:3px;padding:3px;background:var(--bg);border-radius:22px;box-shadow:0 8px 32px #0002}
+#lsel button{border:0;border-radius:19px;min-height:38px;padding:0 16px;background:transparent;color:var(--mut);font:600 14px/1 "Plus Jakarta Sans",sans-serif;cursor:pointer}
+#lsel button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+@media(max-width:600px){#lsel{top:68px}}
+/* Panel kanan (rail): info properti di atas, kontrol tur di bawah; satu tombol utama, sisanya tenang */
+.side{border:0;border-radius:14px;box-shadow:0 8px 32px #0002}
+.head{padding:22px 22px 20px;display:block}
+.head h1{font-size:20px;line-height:1.3;font-weight:700;color:var(--ink);letter-spacing:-.01em}
+.loc{margin:6px 0 0;color:var(--mut);font-size:14px;display:flex;align-items:flex-start;gap:6px}
+.loc svg{flex:none;margin-top:2px;color:var(--acc)}
+.price{margin:14px 0 16px;font-size:24px;line-height:1;font-weight:700;color:var(--acc);font-variant-numeric:tabular-nums}
+.facts{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px;margin:0 0 18px;padding:14px 16px;background:var(--con);border-radius:10px}
+.facts dt{font-size:12px;color:var(--mut);line-height:1.3}
+.facts dd{margin:2px 0 0;font-size:14px;font-weight:600;color:var(--ink)}
+.cta{display:flex;align-items:center;justify-content:center;height:44px;background:var(--acc);color:#fff;text-decoration:none;font-weight:600;font-size:15px;border-radius:10px;transition:filter .15s}
+.cta:hover{filter:brightness(1.12)}
+.tour{border-top:8px solid var(--con);padding:18px 22px 22px}
+.tour-h{font-size:16px;font-weight:700;color:var(--ink);margin:0 0 12px}
+.side .modes{margin:0 0 4px;border:0;background:var(--con);border-radius:10px;padding:3px;gap:3px}
+.side .modes button{border:0;border-radius:8px;min-height:36px;background:transparent;color:var(--mut);font-weight:600;font-size:14px}
+.side .modes button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px #0002}
+.blk{border-top:1px solid var(--line);padding:14px 0 0;margin-top:14px}
+.blk h3{font-size:14px;font-weight:600;color:var(--ink);margin:0 0 10px}
+.blk h4{font-size:13px;font-weight:600;color:var(--mut);margin:16px 0 8px}
+summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--ink);min-height:28px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"";margin-left:auto;width:8px;height:8px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(45deg) translateY(-2px);transition:transform .2s}
+details[open]>summary::after{transform:rotate(-135deg) translateY(-2px)}
+details[open]>summary{margin-bottom:10px}
+.jam{font-weight:500;color:var(--mut);font-variant-numeric:tabular-nums}
+.scale{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);margin-top:-6px}
+.side button.b{min-height:34px;padding:0 12px;border-radius:8px;font-size:13px;font-weight:500;border-color:var(--line);background:var(--bg)}
+.side button.b:hover{border-color:var(--ink)}
+.side button.b[aria-pressed=true],.side #floors button.b[aria-pressed=true]{background:hsl(207 23% 28% / .1);color:var(--ink);border-color:var(--ink);font-weight:600}
+#walkHere{width:100%;margin-top:4px}
+.swlist{display:grid}
+.swr{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:40px;padding:0;border:0;background:none;color:var(--ink);font:500 14px/1.2 "Plus Jakarta Sans",sans-serif;cursor:pointer;text-align:left}
+.swr::after{content:"";flex:none;width:34px;height:20px;border-radius:10px;background:var(--line) radial-gradient(circle at 10px 10px,#fff 7px,transparent 7.5px);transition:background-color .2s,background-position .2s;background-position:0 0;background-repeat:no-repeat}
+.swr[aria-pressed=true]::after{background-color:var(--ink);background-position:14px 0}
+.side #info h3{font-size:16px;margin:0 0 2px}
+.side #info p{font-size:14px;margin:0 0 10px}
+#tog{position:absolute;left:-26px;top:calc(50% - 26px);width:26px;height:52px;border:0;border-radius:26px 0 0 26px;background:var(--bg);color:var(--ink);cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;box-shadow:-6px 0 16px #0002}
+/* chevron digambar dengan border supaya benar-benar di tengah (glyph font punya ruang samping tidak rata) */
+#tog span{width:8px;height:8px;border-left:2px solid currentColor;border-bottom:2px solid currentColor;font-size:0;transform:translateX(2px) rotate(45deg);transition:transform .3s ease}
+#dock:not(.shut) #tog span{transform:translateX(-1px) rotate(-135deg)}
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <div id="load">Memuat model…</div>
+  <div id="tags"></div>
+  <div id="cross"></div>
+  <div id="hint"></div>
+  <div id="joy" aria-hidden="true"><div id="knob"></div></div>
+</div>
+<div id="lsel" role="group" aria-label="Pilih lantai"><button data-l="0" aria-pressed="true">Lantai 1</button><button data-l="1" aria-pressed="false">Lantai 2</button><button data-l="2" aria-pressed="false">Lantai 3</button></div>
+<a id="back" href="/property/4" aria-label="Kembali ke detail properti"><span aria-hidden="true">&lsaquo;</span> Kembali</a>
+<div id="dock">
+<button id="tog" aria-controls="side" aria-expanded="true" aria-label="Sembunyikan panel"><span aria-hidden="true">&lsaquo;</span></button>
+<aside class="side" id="side">
+<header class="head">
+  <h1>Rumah Mewah 2½ Lantai Green Valley Citra Gran Cibubur</h1>
+  <p class="loc"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 4.99-5.54 10.19-7.4 11.8a1 1 0 0 1-1.2 0C9.54 20.19 4 14.99 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg><span>Cluster Green Valley i 10 No. 55, Jatikarya, Jatisampurna, Kota Bekasi</span></p>
+  <p class="price">Rp 7.000.000.000</p>
+  <dl class="facts">
+    <div><dt>Luas tanah</dt><dd>240 m² (12 × 20)</dd></div>
+    <div><dt>Luas bangunan</dt><dd>398 m²</dd></div>
+    <div><dt>Kamar tidur</dt><dd>3 + 1 ART</dd></div>
+    <div><dt>Kamar mandi</dt><dd>3</dd></div>
+    <div><dt>Lantai</dt><dd>2½</dd></div>
+    <div><dt>Garasi · Carport</dt><dd>1 · 2 mobil</dd></div>
+    <div><dt>Sertifikat</dt><dd>SHM</dd></div>
+    <div><dt>Listrik</dt><dd>3.500 watt</dd></div>
+  </dl>
+  <a class="cta" href="https://api.whatsapp.com/send/?phone=6281280269318&amp;text=Halo%20Victoria%20Property%2C%20saya%20tertarik%20dengan%20Rumah%20Mewah%202%C2%BD%20Lantai%20Green%20Valley%20Citra%20Gran%20Cibubur." target="_blank" rel="noopener noreferrer">Hubungi agen via WhatsApp</a>
+</header>
+<div class="tour">
+  <h2 class="tour-h">Tur virtual</h2>
+  <div class="modes" id="modes" role="group" aria-label="Mode tampilan">
+    <button data-m="orbit" aria-pressed="true">Eksterior</button>
+    <button data-m="dollhouse" aria-pressed="false">Denah 3D</button>
+    <button data-m="jalan" aria-pressed="false">Jelajahi</button>
+  </div>
+  <section class="blk">
+    <h3>Sudut pandang</h3>
+    <div class="row" id="cams"></div>
+  </section>
+  <details class="blk" open>
+    <summary>Tampilan</summary>
+    <div class="swlist">
+      <button class="swr" id="tAtap" aria-pressed="false">Buka atap</button>
+      <button class="swr" id="tEnv" aria-pressed="true">Rumah tetangga</button>
+      <button class="swr" id="tPintu" aria-pressed="true">Pintu terbuka</button>
+      <button class="swr" id="tLabel" aria-pressed="true">Label ruang</button>
+      <button class="swr" id="tLamp" aria-pressed="true">Lampu dalam</button>
+      <button class="swr" id="tLife" aria-pressed="true">Warga &amp; kendaraan</button>
+      <button class="swr" id="tSnd" aria-pressed="false">Suara sekitar</button>
+      <button class="swr" id="tHQ" aria-pressed="false">Kualitas tinggi</button>
+    </div>
+  </details>
+  <details class="blk">
+    <summary>Waktu <span class="jam" id="jam">16.30</span></summary>
+    <input type="range" id="sun" min="5.5" max="21.5" step="0.25" value="16.5" aria-label="Jam">
+    <div class="scale"><span>Pagi</span><span>Siang</span><span>Malam</span></div>
+  </details>
+  <details class="blk" id="cfg">
+    <summary>Ruangan</summary>
+    <div id="info"><h3>—</h3><p>Pilih label ruang di model.</p></div>
+    <button class="b" id="walkHere">Jelajahi dari ruang ini</button>
+    <h4>Paket furnitur</h4>
+    <div class="row" id="pakets"></div>
+    <div id="report" aria-live="polite"></div>
+    <h4>Warna dinding</h4>
+    <div class="row" id="walls"></div>
+    <h4>Lantai</h4>
+    <div class="row" id="floors"></div>
+  </details>
+</div>
+</aside>
+</div>
+<script>
+document.getElementById('tog').addEventListener('click', e => {
+  const shut = document.getElementById('dock').classList.toggle('shut');
+  e.currentTarget.setAttribute('aria-expanded', !shut);
+  e.currentTarget.setAttribute('aria-label', shut ? 'Tampilkan panel' : 'Sembunyikan panel');
+});
+</script>
+
+<script type="importmap">{"imports":{"three":"../rumah-1/lib/three.module.min.js","three/addons/":"../rumah-1/lib/addons/","three/examples/jsm/":"../rumah-1/lib/addons/","postprocessing":"../rumah-1/lib/addons/n8ao/postprocessing-stub.js","n8ao":"../rumah-1/lib/addons/n8ao/N8AO.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { EXRLoader } from 'three/addons/loaders/EXRLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { N8AOPass } from 'n8ao';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { createPaket } from '../rumah-1/paket.js';
+import { acceleratedRaycast, computeBoundsTree, disposeBoundsTree } from '../rumah-1/lib/bvh/three-mesh-bvh.module.js';
+import { loadLingkungan, patchLeaf, wind } from '../rumah-1/lingkungan.js';
+import { createKehidupan } from '../rumah-1/kehidupan.js';
+// Rumah 4 dibangun prosedural di browser dari denah.json (tanpa file glTF), dengan konvensi nama yang sama dengan Rumah A
+import { buildRumah, LV, cekDenah } from './rumah.js';
+import { buildLingkungan } from './lingkungan.js';
+import { createMaterials } from './tekstur.js';
+// raycast dipercepat dengan BVH (MIT, three-mesh-bvh): tabrakan & lantai mode Jalan tetap ringan
+// walau lingkungan perumahan berisi puluhan ribu segitiga
+THREE.Mesh.prototype.raycast = acceleratedRaycast;
+THREE.BufferGeometry.prototype.computeBoundsTree = computeBoundsTree;
+THREE.BufferGeometry.prototype.disposeBoundsTree = disposeBoundsTree;
+{
+const $ = (id) => document.getElementById(id);
+const stage = $('stage'), tagsEl = $('tags'), loadEl = $('load'), hintEl = $('hint'), joyEl = $('joy'), knob = $('knob');
+const coarse = matchMedia('(pointer:coarse)').matches;
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ antialias: true }); }
+catch (e) { loadEl.textContent = 'Browser ini tidak mendukung WebGL.'; throw e; }
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+// tone mapping netral (Khronos PBR Neutral): warna material tetap akurat, putih tetap putih
+renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.toneMappingExposure = 1.1;
+renderer.localClippingEnabled = true;
+stage.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+let env = null;   // lingkungan perumahan (dimuat setelah rumah)
+scene.background = new THREE.Color('#cfd8de');
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environmentIntensity = 1.0;
+const camera = new THREE.PerspectiveCamera(50, 1, 0.05, 300);
+camera.rotation.order = 'YXZ';
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.maxPolarAngle = Math.PI * 0.495;
+
+const sun = new THREE.DirectionalLight('#fff3e0', 3);
+sun.castShadow = true;
+const small = matchMedia('(max-width:600px)').matches;
+sun.shadow.mapSize.set(small ? 2048 : 4096, small ? 2048 : 4096);
+Object.assign(sun.shadow.camera, { left: -18, right: 18, top: 18, bottom: -18, near: 1, far: 90 });
+sun.shadow.bias = -0.0004;
+sun.shadow.normalBias = 0.03;
+scene.add(sun, sun.target);
+const center = new THREE.Vector3(6, 0, -11);
+sun.target.position.copy(center);
+// kotak bayangan: rapat di rumah saat di dalam/dollhouse, lebar saat melihat lingkungan dari luar
+let shadowWide = null;
+function updateShadowBox() {
+  const wide = !inside && mode !== 'dollhouse';
+  if (wide === shadowWide) return;
+  shadowWide = wide;
+  const h = wide ? 32 : 18;
+  Object.assign(sun.shadow.camera, { left: -h, right: h, top: h, bottom: -h, far: wide ? 120 : 90 });
+  sun.shadow.camera.updateProjectionMatrix();
+  center.set(6, 0, wide ? -6 : -11);
+  sun.target.position.copy(center);
+}
+
+let mode = 'orbit';
+function baseFov() {
+  if (mode === 'jalan') return camera.aspect < 1 ? 80 : 70;
+  const hHalf = Math.atan(Math.tan(THREE.MathUtils.degToRad(25)) * 1.5);
+  return camera.aspect < 1.5 ? Math.min(68, THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(hHalf) / camera.aspect))) : 50;
+}
+// ---- pasca-proses: ambient occlusion layar (N8AO, CC0) -> bayangan halus di sudut ruang, bawah perabot, celah
+const composer = new EffectComposer(renderer);
+const ao = new N8AOPass(scene, camera, 2, 2);
+ao.configuration.aoRadius = 0.6;
+ao.configuration.distanceFalloff = 0.6;
+ao.configuration.intensity = 2.2;
+ao.configuration.gammaCorrection = false;   // OutputPass yang melakukan tone mapping & sRGB
+ao.setQualityMode(coarse ? 'Low' : 'Medium');
+composer.addPass(ao);
+composer.addPass(new OutputPass());
+let hq = !coarse && !small;
+
+function resize() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  renderer.setSize(w, h, false);
+  composer.setPixelRatio(renderer.getPixelRatio());
+  composer.setSize(w, h);
+  camera.aspect = w / h;
+  camera.fov = baseFov();
+  camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(stage);
+resize();
+
+// ---- langit HDRI (Poly Haven, CC0): siang = "sky", pagi/sore = "sunrise"
+// Arah matahari di HDRI disejajarkan dengan matahari simulasi supaya pantulan cocok dengan bayangan.
+const ENV = {};
+let sunH = 16.5, envKey = null;
+async function loadHdri(key) {
+  const mod = await import(`../rumah-1/lib/hdri/${key}.exr.js`);
+  const tex = await new EXRLoader().setDataType(THREE.FloatType).loadAsync(mod.default);
+  tex.mapping = THREE.EquirectangularReflectionMapping;
+  const { width: w, height: h, data } = tex.image;
+  let best = -1, bx = 0;
+  for (let i = 0; i < w * h; i++) { const l = data[i * 4] + data[i * 4 + 1] + data[i * 4 + 2]; if (l > best) { best = l; bx = i % w; } }
+  // piringan matahari di HDRI dibuang (dipotong) karena matahari sudah diwakili DirectionalLight
+  // -> mencegah cahaya matahari dihitung dua kali dan warna bayangan yang terlalu biru/ungu
+  const LIM = 6;
+  for (let i = 0; i < w * h; i++) {
+    const l = (data[i * 4] + data[i * 4 + 1] + data[i * 4 + 2]) / 3;
+    // piksel tak hingga (half-float overflow) di piringan matahari -> NaN setelah dikali 0 -> bercak biru
+    if (!Number.isFinite(l)) { data[i * 4] = LIM * 1.05; data[i * 4 + 1] = LIM; data[i * 4 + 2] = LIM * 0.9; continue; }
+    if (l > LIM) { const k = LIM / l; data[i * 4] *= k; data[i * 4 + 1] *= k; data[i * 4 + 2] *= k; }
+  }
+  tex.needsUpdate = true;
+  ENV[key] = { tex: pmrem.fromEquirectangular(tex).texture, sunAz: ((bx + 0.5) / w - 0.5) * Math.PI * 2 };
+  tex.dispose();
+}
+// ruang netral (dinding putih + panel cahaya lembut) untuk interior dan tampilan potongan
+ENV.room = { tex: pmrem.fromScene(new RoomEnvironment(), 0.04).texture, sunAz: 0 };
+Promise.all(['sky', 'sunrise'].map(loadHdri)).then(() => setSun(sunH)).catch(e => console.warn('HDRI gagal dimuat', e));
+
+// ---- matahari: fasad menghadap utara (+Z), timur = -X, barat = +X
+const SKY_DAY = new THREE.Color('#c9d9e6'), SKY_DUSK = new THREE.Color('#e9c3a0');
+function setSun(h) {
+  sunH = h;
+  updateShadowBox();
+  const t = Math.PI * (h - 6) / 12;
+  const elRaw = Math.sin(t);
+  const night = Math.max(0, Math.min(1, -elRaw / 0.12));         // 0 = siang, 1 = malam penuh
+  const el = Math.max(elRaw, 0.02);
+  const dir = new THREE.Vector3(-Math.cos(t), el, 0.3).normalize();
+  sun.position.copy(center).addScaledVector(dir, 55);
+  const warm = 1 - Math.min(el / 0.6, 1);
+  sun.color.setHSL(0.08, 0.25 + 0.65 * warm, 0.95 - 0.25 * warm);
+  sun.intensity = (1.0 + 4.5 * Math.min(el / 0.5, 1)) * (elRaw > 0 ? 1 : 0) * Math.min(1, Math.max(elRaw, 0) / 0.05 + 0.0);
+  // di dalam rumah / tampilan potongan: lingkungan ruang netral, bukan langit
+  const cutaway = mode === 'dollhouse' || $('tAtap').getAttribute('aria-pressed') === 'true';
+  const skyKey = el > 0.42 ? 'sky' : 'sunrise';
+  const key = (inside || cutaway) ? 'room' : skyKey;
+  const E = ENV[key];
+  if (E) {
+    if (envKey !== key) { scene.environment = E.tex; envKey = key; }
+    scene.background = mode === 'jalan' && night < 0.5 ? (ENV[skyKey]?.tex || E.tex) : skyGradient(warm, night);
+    const rot = key === 'room' ? 0 : E.sunAz - Math.atan2(dir.z, dir.x);
+    scene.environmentRotation.y = rot;
+    scene.backgroundRotation.y = rot;
+    scene.backgroundBlurriness = 0.02;
+    scene.backgroundIntensity = (key === 'sky' ? 0.9 : 0.8) * (1 - 0.9 * night);
+  } else {
+    scene.background = skyGradient(warm, night);
+  }
+  envBase = (key === 'sky' ? 0.6 : key === 'sunrise' ? 0.55 : 0.5) * (1 - 0.9 * night);
+  applyEnvIntensity();
+  updateLamps();
+  const hh = Math.floor(h), mm = Math.round((h - hh) * 60);
+  $('jam').textContent = `${String(hh).padStart(2, '0')}.${String(mm).padStart(2, '0')}`;
+}
+let envBase = 1.0;
+// latar langit gradasi (biru di atas, kabut terang di cakrawala) untuk tampilan dari luar
+const skyCanvas = document.createElement('canvas'); skyCanvas.width = 4; skyCanvas.height = 256;
+const skyTex = new THREE.CanvasTexture(skyCanvas); skyTex.colorSpace = THREE.SRGBColorSpace;
+function skyGradient(warm, night = 0) {
+  const g = skyCanvas.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 256);
+  const top = new THREE.Color('#7fa7cf').lerp(new THREE.Color('#8e9fc4'), warm).lerp(new THREE.Color('#0b1426'), night);
+  const hor = new THREE.Color('#dfe8ee').lerp(new THREE.Color('#f2cfa6'), warm).lerp(new THREE.Color('#2a2f45'), night);
+  gr.addColorStop(0, '#' + top.getHexString()); gr.addColorStop(0.62, '#' + hor.getHexString()); gr.addColorStop(1, '#' + hor.getHexString());
+  g.fillStyle = gr; g.fillRect(0, 0, 4, 256); skyTex.needsUpdate = true;
+  return skyTex;
+}
+// di dalam rumah cahaya langit hanya masuk lewat jendela -> intensitas lingkungan diturunkan
+function applyEnvIntensity() { scene.environmentIntensity = envBase; }
+// ---- lampu dalam rumah: cahaya nyata dibuat dari armatur LAMPU_* di model (1 lampu titik per ruang + lampu gantung)
+const lamps = [], lampMats = new Set();
+let lampsOn = true;
+const LAMP_COLOR = new THREE.Color('#ffd2a1');   // putih hangat ±3000 K
+const bounce = new THREE.HemisphereLight('#ffe3c4', '#b8a58e', 0);   // pantulan cahaya lampu dari dinding/lantai (GI kasar)
+scene.add(bounce);
+function buildLamps() {
+  const groups = {};
+  model.traverse(o => {
+    if (!o.isMesh || !o.name.startsWith('LAMPU_')) return;
+    const p = new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3());
+    const key = o.name.includes('Gantung') ? o.name : (o.userData.ruang || o.name);
+    (groups[key] = groups[key] || { pts: [], gantung: o.name.includes('Gantung') }).pts.push(p);
+    lampMats.add(o.material);
+  });
+  for (const [key, g] of Object.entries(groups)) {
+    const c = g.pts.reduce((a, p) => a.add(p), new THREE.Vector3()).divideScalar(g.pts.length);
+    const L = new THREE.PointLight(LAMP_COLOR, 0, 0, 2);
+    L.position.copy(c).add(new THREE.Vector3(0, g.gantung ? -0.08 : -0.25, 0));
+    L.userData.base = g.gantung ? 1.4 : 1.6 * g.pts.length;   // skala intensitas relatif matahari di adegan ini
+    scene.add(L); lamps.push(L);
+  }
+  updateLamps();
+}
+// 0 = siang .. 1 = malam (dipakai lampu, PJU, jendela tetangga, warga, suara)
+function darkness() { return Math.max(0, Math.min(1, (0.25 - Math.sin(Math.PI * (sunH - 6) / 12)) / 0.35)); }
+function updateLamps() {
+  const dark = darkness();   // makin gelap di luar, lampu terasa makin terang
+  const k = lampsOn ? 0.3 + 0.7 * dark : 0;
+  for (const L of lamps) L.intensity = L.userData.base * k;
+  for (const m of lampMats) m.emissiveIntensity = lampsOn ? 1.5 + 4 * dark : 0;
+  bounce.intensity = lampsOn ? (0.03 + 0.17 * dark) * (inside || mode === 'jalan' ? 1 : 0.4) : 0;
+  if (env) env.setNight(dark);
+}
+
+// kamera di dalam rumah? (batas bangunan Rumah 4, tiga lantai)
+let inside = false;
+function checkInside() {
+  const p = camera.position;
+  const now = p.x > 0.15 && p.x < 11.85 && p.z < -4.65 && p.z > -17.85 && p.y < 8.75;
+  if (now !== inside) { inside = now; setSun(sunH); }
+}
+$('sun').addEventListener('input', () => setSun(+$('sun').value));
+setSun(+$('sun').value);
+
+const CAMS = [['Eksterior', 'Depan'], ['Udara', 'Udara'], ['Gerbang', 'Gerbang cluster'], ['Garasi', 'Garasi'], ['RuangTamu', 'Ruang tamu'], ['Dapur', 'Dapur'],
+  ['RuangKeluarga', 'Keluarga'], ['Teras', 'Teras'], ['KamarUtama', 'Kamar utama'], ['KamarMandiUtama', 'KM utama'], ['Kamar2', 'Kamar 2']];
+const WALLS = [['#EEE8D6', 'Krem'], ['#F6F5F1', 'Putih'], ['#C3CCB6', 'Sage'], ['#D2CABF', 'Abu hangat'], ['#DDAE98', 'Terakota muda'], ['#BCCAD2', 'Biru kabut']];
+const FLOORS = [['asli', 'Marmer putih'], ['kayu', 'Kayu oak'], ['keramik', 'Keramik abu']];
+
+let model, paket = null, selected = null, doorsOpen = true, labels = true;
+const houseMats = new Set();
+const hotspots = [], doors = [], camPts = {}, tex = {}, walkables = [], colliders = [], envColliders = [];
+
+let flyToken = 0;
+function fly(pos, tgt, ms = 1100) {
+  const p0 = camera.position.clone(), t0 = controls.target.clone(), s = performance.now(), my = ++flyToken;
+  const reduce = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const step = (now) => {
+    if (my !== flyToken || mode === 'jalan') return;   // dibatalkan oleh animasi lain / mode jalan
+    const k = reduce ? 1 : Math.min((now - s) / ms, 1);
+    const e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+    camera.position.lerpVectors(p0, pos, e); controls.target.lerpVectors(t0, tgt, e);
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+function setAtap(open) {
+  ['GRP_Atap', 'GRP_Plafon'].forEach(n => { const g = model.getObjectByName(n); if (g) g.visible = !open; });
+  $('tAtap').setAttribute('aria-pressed', open);
+  setSun(sunH);
+}
+function setEnv(on) {
+  if (env) env.setSamping(on);
+  $('tEnv').setAttribute('aria-pressed', on);
+}
+const isVisible = (o) => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
+
+// ==================================================================== MODE
+// Dollhouse: dinding dipotong setinggi 1,2 m dari lantai (seperti "walls down" di The Sims)
+const cutPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), LV[0].y + 1.35);
+let lantai = 0;
+function setLantai(l, flyTo = true) {
+  lantai = l;
+  cutPlane.constant = LV[l].y + 1.35;
+  document.querySelectorAll('#lsel button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.l === l));
+  if (flyTo && mode === 'dollhouse') {
+    const off = camera.position.clone().sub(controls.target);
+    const tgt = controls.target.clone(); tgt.y = LV[l].y;
+    fly(tgt.clone().add(off), tgt, 700);
+  }
+}
+document.getElementById('lsel').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setLantai(+b.dataset.l); });
+const yaw = { v: 0 }, pitch = { v: 0 };
+
+function setMode(m, opts = {}) {
+  const prev = mode;
+  mode = m;
+  document.querySelectorAll('#modes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m));
+  setSun(sunH);
+  houseMats.forEach(mt => { mt.clippingPlanes = m === 'dollhouse' ? [cutPlane] : null; });
+  if (env) env.setClip(m === 'dollhouse' ? [cutPlane] : null);
+  controls.enabled = m !== 'jalan';
+  $('cross').style.display = m === 'jalan' ? 'block' : 'none';
+  $('lsel').style.display = m === 'dollhouse' ? 'flex' : 'none';
+  joyEl.style.display = m === 'jalan' && coarse ? 'block' : 'none';
+  hintEl.style.display = m === 'jalan' ? 'block' : 'none';
+  hintEl.textContent = coarse ? 'Joystick: jalan · geser layar: menoleh' : 'W A S D / panah: jalan · seret mouse: menoleh · Shift: lari';
+  resize();
+  if (m === 'dollhouse') {
+    setAtap(true); setEnv(true);
+    controls.minPolarAngle = 0.35; controls.maxPolarAngle = 1.15;
+    controls.minDistance = 6; controls.maxDistance = 36;
+    const tgt = new THREE.Vector3(6, LV[lantai].y, -11.4);
+    fly(new THREE.Vector3(24, LV[lantai].y + 19, 9), tgt);
+  } else if (m === 'orbit') {
+    controls.minPolarAngle = 0; controls.maxPolarAngle = Math.PI * 0.495;
+    controls.minDistance = 0.1; controls.maxDistance = 80;
+    if (prev === 'jalan') {
+      const f = new THREE.Vector3(); camera.getWorldDirection(f);
+      controls.target.copy(camera.position).addScaledVector(f, 2.5);
+    }
+    if (!opts.keepView) { setAtap(false); setEnv(true); }
+  } else {
+    setAtap(false); setEnv(true);
+    flyToken++;
+    startWalk(opts.room || selected);
+  }
+}
+
+// ==================================================================== JALAN (first person)
+const EYE = 1.6, RADIUS = 0.26, WALK = 1.5, RUN = 3.0;
+const keys = new Set();
+const joy = { x: 0, y: 0, id: null };
+const ray = new THREE.Raycaster();
+const DOWN = new THREE.Vector3(0, -1, 0);
+let floorY = 0.15;
+
+function floorAt(x, z, fromY) {
+  ray.set(new THREE.Vector3(x, fromY, z), DOWN); ray.far = 4;
+  const hit = ray.intersectObjects(walkables, false).find(i => isVisible(i.object));
+  return hit ? hit.point.y : null;
+}
+function startWalk(room) {
+  let pos, look;
+  const cp = room && camPts[room.kode];
+  if (cp && cp.pos && cp.tgt) { pos = cp.pos.clone(); look = cp.tgt.clone(); }
+  else if (room) { pos = room.pos.clone(); look = new THREE.Vector3(6, pos.y, -11.4); }
+  else { pos = camPts.RuangTamu.pos.clone(); look = camPts.RuangTamu.tgt.clone(); }
+  if (pos.distanceTo(look) < 0.5) look.z -= 2;
+  const f = floorAt(pos.x, pos.z, pos.y + 0.3);
+  floorY = f ?? LV[0].y;
+  camera.position.set(pos.x, floorY + EYE, pos.z);
+  const d = look.sub(camera.position);
+  yaw.v = Math.atan2(-d.x, -d.z);
+  pitch.v = 0;
+  applyLook();
+}
+function applyLook() { camera.rotation.set(pitch.v, yaw.v, 0, 'YXZ'); }
+
+function castNearest(origin, dir, far) {
+  ray.set(origin, dir); ray.far = far;
+  const hits = ray.intersectObjects(colliders, false).concat(ray.intersectObjects(envColliders, false)).sort((a, b) => a.distance - b.distance);
+  for (const h of hits) if (isVisible(h.object) && !(h.object.material.transparent && !h.object.name.startsWith('KACA'))) return h;
+  return null;
+}
+const _n = new THREE.Vector3(), _o = new THREE.Vector3(), _side = new THREE.Vector3();
+function blockedBy(pos, dir, dist) {
+  // 3 titik (tengah, bahu kiri, bahu kanan) x 4 ketinggian (kaki, dudukan kursi, meja, dada)
+  _side.set(-dir.z, 0, dir.x).multiplyScalar(RADIUS * 0.7);
+  let best = null;
+  for (const hgt of [0.25, 0.47, 0.74, 1.3]) for (const s of [0, 1, -1]) {
+    _o.set(pos.x + _side.x * s, floorY + hgt, pos.z + _side.z * s);
+    const h = castNearest(_o, dir, dist + RADIUS);
+    if (h && (!best || h.distance < best.distance)) best = h;
+  }
+  return best;
+}
+function moveWalker(dt) {
+  let fx = 0, fz = 0;
+  if (keys.has('KeyW') || keys.has('ArrowUp')) fz += 1;
+  if (keys.has('KeyS') || keys.has('ArrowDown')) fz -= 1;
+  if (keys.has('KeyA') || keys.has('ArrowLeft')) fx -= 1;
+  if (keys.has('KeyD') || keys.has('ArrowRight')) fx += 1;
+  fx += joy.x; fz += -joy.y;
+  const len = Math.hypot(fx, fz);
+  if (len < 0.05) return;
+  if (len > 1) { fx /= len; fz /= len; }
+  const speed = (keys.has('ShiftLeft') || keys.has('ShiftRight') || Math.hypot(joy.x, joy.y) > 0.95) ? RUN : WALK;
+  const sy = Math.sin(yaw.v), cy = Math.cos(yaw.v);
+  const move = new THREE.Vector3((-sy * fz + cy * fx), 0, (-cy * fz - sy * fx)).multiplyScalar(speed * dt);
+  const pos = camera.position;
+  for (let i = 0; i < 3 && move.lengthSq() > 1e-10; i++) {
+    const dist = move.length(), dir = move.clone().divideScalar(dist);
+    const hit = blockedBy(pos, dir, dist);
+    if (!hit) break;
+    _n.copy(hit.face.normal).transformDirection(hit.object.matrixWorld); _n.y = 0;
+    if (_n.lengthSq() < 1e-6) break;
+    _n.normalize(); if (_n.dot(dir) > 0) _n.negate();
+    // geser sejajar dinding (wall sliding)
+    move.addScaledVector(_n, -move.dot(_n));
+    if (hit.distance < RADIUS) pos.addScaledVector(_n, (RADIUS - hit.distance) * 0.5);
+  }
+  if (move.lengthSq() < 1e-10) return;
+  const nx = pos.x + move.x, nz = pos.z + move.z;
+  const f = floorAt(nx, nz, floorY + 0.6);   // naik anak tangga maks. ±0,5 m
+  if (f === null || f - floorY > 0.45) return;
+  pos.x = nx; pos.z = nz; floorY = f;
+}
+
+// input keyboard
+addEventListener('keydown', (e) => {
+  if (mode !== 'jalan') return;
+  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
+  keys.add(e.code);
+});
+addEventListener('keyup', (e) => keys.delete(e.code));
+addEventListener('blur', () => keys.clear());
+
+// menoleh: seret mouse / jari di kanvas
+let look = null;
+renderer.domElement.addEventListener('pointerdown', (e) => {
+  if (mode !== 'jalan') return;
+  look = { id: e.pointerId, x: e.clientX, y: e.clientY };
+  renderer.domElement.setPointerCapture(e.pointerId);
+});
+renderer.domElement.addEventListener('pointermove', (e) => {
+  if (!look || e.pointerId !== look.id) return;
+  const k = coarse ? 0.006 : 0.004;
+  yaw.v -= (e.clientX - look.x) * k;
+  pitch.v = THREE.MathUtils.clamp(pitch.v - (e.clientY - look.y) * k, -1.2, 1.2);
+  look.x = e.clientX; look.y = e.clientY;
+  applyLook();
+});
+const endLook = (e) => { if (look && e.pointerId === look.id) look = null; };
+renderer.domElement.addEventListener('pointerup', endLook);
+renderer.domElement.addEventListener('pointercancel', endLook);
+
+// joystick virtual (ponsel)
+function joyMove(e) {
+  const r = joyEl.getBoundingClientRect();
+  let x = (e.clientX - (r.left + r.width / 2)) / (r.width / 2), y = (e.clientY - (r.top + r.height / 2)) / (r.height / 2);
+  const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; }
+  joy.x = x; joy.y = y;
+  knob.style.transform = `translate(${x * 35}px,${y * 35}px)`;
+}
+joyEl.addEventListener('pointerdown', (e) => { joy.id = e.pointerId; joyEl.setPointerCapture(e.pointerId); joyMove(e); e.stopPropagation(); });
+joyEl.addEventListener('pointermove', (e) => { if (e.pointerId === joy.id) joyMove(e); });
+const joyEnd = (e) => { if (e.pointerId === joy.id) { joy.id = null; joy.x = joy.y = 0; knob.style.transform = ''; } };
+joyEl.addEventListener('pointerup', joyEnd);
+joyEl.addEventListener('pointercancel', joyEnd);
+
+// ==================================================================== UI
+let lastReport = null;
+function showReport(r) {
+  lastReport = r;
+  const box = $('report'); box.innerHTML = '';
+  const head = document.createElement('div');
+  head.className = 'ok';
+  head.textContent = r.paket ? `${r.paket}: ${r.placed.length} barang dipasang (ruang bersih ${r.ukuran})` : '';
+  const ul = document.createElement('ul');
+  for (const it of r.placed) { const li = document.createElement('li'); const b = document.createElement('span'); b.className = 'ok'; b.textContent = it.nama; const w = document.createElement('span'); w.className = 'why'; w.textContent = ' — ' + it.alasan; li.append(b, w); ul.append(li); }
+  for (const it of r.skipped) { const li = document.createElement('li'); li.className = 'skip'; li.textContent = `${it.nama} tidak dipasang: ${it.alasan}`; ul.append(li); }
+  box.append(head, ul);
+}
+
+function selectRoom(h, flyTo = false) {
+  selected = h;
+  hotspots.forEach(x => x.el.classList.toggle('on', x === h));
+  const d = h.obj.userData, info = $('info');
+  info.innerHTML = '';
+  const h3 = document.createElement('h3'); h3.textContent = d.judul || h.kode;
+  const p = document.createElement('p'); p.textContent = `${d.luas_m2 ?? '–'} m² · ${d.deskripsi || ''}`;
+  info.append(h3, p);
+  const wall = model.getObjectByName('SWAP_Dinding_' + h.kode), floor = model.getObjectByName('SWAP_Lantai_' + h.kode);
+  $('walls').classList.toggle('dis', !wall || !!wall.material.userData.tetap);
+  $('floors').classList.toggle('dis', !floor);
+  const wc = wall ? '#' + wall.material.color.getHexString(THREE.SRGBColorSpace).toUpperCase() : '';
+  document.querySelectorAll('#walls .sw').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === wc));
+  document.querySelectorAll('#floors .b').forEach(b => b.setAttribute('aria-pressed', !!floor && b.dataset.f === (floor.userData.lantai || 'asli')));
+  $('pakets').classList.toggle('dis', !floor);
+  const act = paket && paket.active(h.kode);
+  document.querySelectorAll('#pakets .b').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === act));
+  if (!lastReport || lastReport.ruang !== h.kode) $('report').textContent = floor ? '' : 'Paket hanya untuk ruang dalam.';
+  const lt = d.lantai ?? 0;
+  if (mode === 'dollhouse' && lt !== lantai) setLantai(lt, false);
+  if (flyTo && mode === 'dollhouse') {
+    const off = camera.position.clone().sub(controls.target);
+    const tgt = new THREE.Vector3(h.pos.x, LV[lt].y, h.pos.z);
+    fly(tgt.clone().add(off.setLength(Math.min(off.length(), 12))), tgt, 800);
+  }
+}
+
+function buildUI() {
+  $('modes').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.m !== mode) setMode(b.dataset.m); });
+  const cams = $('cams');
+  cams.innerHTML = CAMS.filter(([k]) => camPts[k]).map(([k, n]) => `<button class="b" data-k="${k}">${n}</button>`).join('');
+  cams.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const c = camPts[b.dataset.k], aerial = b.dataset.k === 'Udara';
+    if (mode !== 'orbit') setMode('orbit', { keepView: true });
+    setAtap(aerial); setEnv(true);
+    fly(c.pos, c.tgt);
+  });
+  const walls = $('walls');
+  walls.innerHTML = WALLS.map(([c, n]) => `<button class="sw" data-c="${c}" title="${n}" aria-label="${n}" style="background:${c}"></button>`).join('');
+  walls.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b || !selected) return;
+    const m = model.getObjectByName('SWAP_Dinding_' + selected.kode); if (!m) return;
+    m.material.color.set(b.dataset.c); selectRoom(selected);
+  });
+  const floors = $('floors');
+  floors.innerHTML = FLOORS.map(([f, n]) => `<button class="b" data-f="${f}">${n}</button>`).join('');
+  floors.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b || !selected) return;
+    const m = model.getObjectByName('SWAP_Lantai_' + selected.kode); if (!m) return;
+    const t = tex[b.dataset.f]; if (!t) return;
+    // UV Rumah 4 dalam meter -> tekstur dipakai dengan skala aslinya (repeat = 1 / ukuran fisik tekstur)
+    Object.assign(m.material, { map: t.map, normalMap: t.normal, roughnessMap: t.rough, roughness: 1, metalness: 0 });
+    m.material.needsUpdate = true; m.userData.lantai = b.dataset.f; selectRoom(selected);
+  });
+  const pk = $('pakets');
+  pk.innerHTML = paket.list().map(p => `<button class="b" data-p="${p.id}">${p.nama}</button>`).join('') + '<button class="b" data-p="">Kosongkan</button>';
+  pk.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b || !selected) return;
+    if (!b.dataset.p) { paket.clear(selected.kode); lastReport = null; $('report').textContent = 'Ruangan dikosongkan.'; selectRoom(selected); return; }
+    const r = paket.apply(selected.kode, b.dataset.p);
+    showReport(r);
+    if (mode === 'orbit') setMode('dollhouse');
+    selectRoom(selected, true);
+  });
+  $('walkHere').onclick = () => { setMode('jalan', { room: selected }); stage.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+  $('tAtap').onclick = () => setAtap($('tAtap').getAttribute('aria-pressed') !== 'true');
+  $('tEnv').onclick = (e) => setEnv(e.currentTarget.getAttribute('aria-pressed') !== 'true');
+  $('tPintu').onclick = (e) => {
+    doorsOpen = !doorsOpen; e.currentTarget.setAttribute('aria-pressed', doorsOpen);
+    doors.forEach(d => d.goal = doorsOpen ? d.open : d.closed);
+  };
+  $('tLamp').onclick = (e) => { lampsOn = !lampsOn; e.currentTarget.setAttribute('aria-pressed', lampsOn); updateLamps(); };
+  $('tHQ').setAttribute('aria-pressed', hq);
+  $('tHQ').onclick = (e) => { hq = !hq; e.currentTarget.setAttribute('aria-pressed', hq); };
+  $('tLife').onclick = (e) => { life.setEnabled(!life.enabled); e.currentTarget.setAttribute('aria-pressed', life.enabled); };
+  $('tSnd').onclick = (e) => { e.currentTarget.setAttribute('aria-pressed', life.sound.toggle()); };
+  $('tLabel').onclick = (e) => {
+    labels = !labels; e.currentTarget.setAttribute('aria-pressed', labels); tagsEl.style.display = labels ? '' : 'none';
+  };
+}
+
+// sisi dalam benda yang terpotong (mode dollhouse) diberi warna gelap, seperti tepi dinding di The Sims
+function capBackFaces(mat) {
+  if (mat.userData.capped || mat.transparent || mat.userData.leaf || /Gorden/.test(mat.name)) return;   // kain tipis: dua sisi sama
+  mat.userData.capped = true;
+  mat.onBeforeCompile = (sh) => {
+    sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>',
+      '#include <dithering_fragment>\n  if (!gl_FrontFacing) gl_FragColor = vec4(0.16, 0.16, 0.15, 1.0);');
+  };
+}
+
+const M = createMaterials();
+console.info('cek denah Rumah 4', cekDenah());
+function onModel(built) {
+  model = built; scene.add(model);
+  model.updateMatrixWorld(true);
+  const WALK_PREFIX = ['SWAP_Lantai_', 'TANGGA_', 'AMBANG_', 'LUAR_Carport', 'LUAR_Teras', 'LUAR_TamanDepan', 'LUAR_Balkon'];
+  const NO_COLLIDE = ['PLAFON_', 'ATAP_Genteng', 'ATAP_Kanopi', 'LUAR_Tanaman_Kartu', 'FURN_Gorden', 'DETAIL_'];
+  model.traverse(o => {
+    if (o.isMesh) {
+      if (/^MAT_Kartu_/.test(o.material.name)) patchLeaf(o.material);
+      const glass = o.name.startsWith('KACA') || o.material.transparent;
+      o.castShadow = !glass && !o.name.startsWith('PLAFON_') && !o.name.startsWith('LINGKUNGAN_Tanah');
+      o.receiveShadow = true;
+      if (glass) { o.material.depthWrite = false; o.renderOrder = 2; }
+      capBackFaces(o.material);
+      houseMats.add(o.material);
+      if (WALK_PREFIX.some(p => o.name.startsWith(p))) { walkables.push(o); o.geometry.computeBoundsTree(); }
+      else if (!NO_COLLIDE.some(p => o.name.startsWith(p))) { colliders.push(o); o.geometry.computeBoundsTree(); }
+    }
+    const m = o.name.match(/^CAM_(\w+?)(_Target)?$/);
+    if (m) { camPts[m[1]] = camPts[m[1]] || {}; camPts[m[1]][m[2] ? 'tgt' : 'pos'] = o.getWorldPosition(new THREE.Vector3()); }
+    if (o.name.startsWith('HOTSPOT_')) {
+      const el = document.createElement('button');
+      el.className = 'tag';
+      const sp = document.createElement('span'); sp.textContent = o.userData.judul || o.name.slice(8);
+      el.append(sp); el.setAttribute('aria-label', sp.textContent);
+      tagsEl.append(el);
+      const h = { obj: o, kode: o.name.slice(8), el, pos: o.getWorldPosition(new THREE.Vector3()) };
+      el.addEventListener('click', () => selectRoom(h, true));
+      hotspots.push(h);
+    }
+    if (o.name.startsWith('PINTU_') && o.userData.sudut_buka_deg !== undefined) {
+      const a = THREE.MathUtils.degToRad(o.userData.sudut_buka_deg);
+      // pintu utama tersimpan tertutup (0°): bukanya +80° ke dalam rumah
+      const d = a > 0 ? { open: o.rotation.y, closed: o.rotation.y - a } : { open: o.rotation.y + THREE.MathUtils.degToRad(80), closed: o.rotation.y };
+      doors.push({ obj: o, ...d, goal: d.open });
+    }
+  });
+  const grab = (mt) => ({ map: mt.map, normal: mt.normalMap, rough: mt.roughnessMap });
+  Object.assign(tex, { asli: grab(M.Lantai_Marmer), kayu: grab(M.Kayu_Louver), keramik: grab(M.Keramik_Abu) });
+  paket = createPaket({ scene, model, colliders, onMaterial: capBackFaces,
+    textures: { oak: M.Kayu_Louver, dark: M.Kayu_Pintu, linen: M.Kain_Gorden } });
+  // model sofa realistis untuk paket Home Theater (dimuat belakangan agar halaman cepat terbuka)
+  new GLTFLoader().load('../rumah-1/models/GlamVelvetSofa.gltf.json', (g) => {
+    const s = g.scene; const lights = [];
+    s.traverse(o => { if (o.isLight) lights.push(o); if (o.isMesh) { o.castShadow = o.receiveShadow = true; } });
+    lights.forEach(l => l.parent.remove(l));
+    paket.setAsset('sofa', s);
+  }, undefined, (e) => console.warn('model sofa gagal dimuat', e));
+  buildLamps();
+  buildUI();
+  // lingkungan perumahan (dibangun di browser, low-poly) diproses dengan modul lingkungan Rumah A
+  const envRoot = buildLingkungan(M);
+  loadLingkungan({ scene, root: envRoot, home: new THREE.Vector3(6, 0, 0), walkables, colliders: envColliders, onSampingMaterial: capBackFaces }).ready.then((e) => {
+    env = e; setEnv($('tEnv').getAttribute('aria-pressed') === 'true'); updateLamps();
+    env.setClip(mode === 'dollhouse' ? [cutPlane] : null);
+  }).catch(err => console.warn('lingkungan gagal dimuat', err));
+  const c = camPts.Eksterior;
+  camera.position.copy(c.pos); controls.target.copy(c.tgt);
+  setAtap(false); setEnv(true);
+  selectRoom(hotspots.find(h => h.kode === 'RuangTamu') || hotspots[0]);
+  loadEl.remove();
+}
+// dibangun setelah teks "Memuat model…" sempat tampil
+requestAnimationFrame(() => setTimeout(() => {
+  try { onModel(buildRumah(M)); } catch (err) { loadEl.textContent = 'Model gagal dibangun.'; console.error(err); }
+}));
+
+
+// ---- label ruang
+const v = new THREE.Vector3(), tagRay = new THREE.Raycaster();
+let frame = 0;
+function updateTags() {
+  const w = stage.clientWidth, h = stage.clientHeight, check = frame++ % 8 === 0;
+  const roofOpen = $('tAtap').getAttribute('aria-pressed') === 'true';
+  for (const t of hotspots) {
+    const lt = t.obj.userData.lantai ?? 0;
+    const p = mode === 'dollhouse' ? v.set(t.pos.x, LV[lt].y + 0.7, t.pos.z) : v.copy(t.pos);
+    const wp = p.clone();
+    p.project(camera);
+    if (mode === 'dollhouse') t.hidden = lt !== lantai;
+    else if (roofOpen && !inside) t.hidden = lt !== 2;   // atap dibuka dari luar: yang terlihat lantai 2
+    else if (check && model) {
+      const d = camera.position.distanceTo(wp);
+      tagRay.set(camera.position, wp.clone().sub(camera.position).normalize()); tagRay.far = d - 0.3;
+      const occ = env ? [model, env.root] : [model];
+      t.hidden = !!tagRay.intersectObjects(occ, true).find(i => !i.object.material.transparent && !i.object.material.userData.leaf && isVisible(i.object));
+    }
+    const show = p.z < 1 && !t.hidden && Math.abs(p.x) < 1.05 && Math.abs(p.y) < 1.05;
+    t.el.style.display = show ? '' : 'none';
+    if (show) { t.el.style.left = ((p.x + 1) / 2 * w) + 'px'; t.el.style.top = ((1 - p.y) / 2 * h) + 'px'; }
+  }
+}
+
+// kucing berjalan di atas coping tembok travertin depan rumah 4 (tinggi 2,58 m)
+const life = createKehidupan(scene, { kucing: { x0: 6.8, x1: 11.4, y: 2.58, z: -0.16 } });
+const clock = new THREE.Clock();
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), 0.05);
+  wind.uTime.value += dt;
+  if (mode === 'jalan') { if (model) moveWalker(dt); camera.position.y += (floorY + EYE - camera.position.y) * 0.25; }
+  else controls.update();
+  for (const d of doors) d.obj.rotation.y += (d.goal - d.obj.rotation.y) * 0.12;
+  if (paket) paket.update(dt);
+  life.update(dt, { dark: darkness(), camera, inside });
+  checkInside();
+  if (model) updateTags();
+  if (hq && mode !== 'dollhouse') composer.render(); else renderer.render(scene, camera);
+});
+window.__viewer = { ao, scene, renderer, get env() { return env; }, setSun, sun, life, get paket() { return paket; }, selectByKode: (k) => selectRoom(hotspots.find(h => h.kode === k), true), setMode, camera, keys, yaw, applyLook, step: (n) => { for (let i = 0; i < n; i++) { moveWalker(0.05); model.updateMatrixWorld(); } }, get floorY() { return floorY; }, get mode() { return mode; }, setLantai, get model() { return model; }, startWalk, setAtap };
+}
+</script>
+</body>
+</html>
