@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tur Virtual 3D · Rumah Kota Wisata Cibubur | Victoria Property</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./viewer.css">
+  <script type="importmap">
+    {"imports":{"three":"../rumah-1/lib/three.module.min.js","three/addons/":"../rumah-1/lib/addons/"}}
+  </script>
+</head>
+<body>
+  <main id="viewport" class="stage" aria-label="Model 3D Rumah 2">
+    <p id="status" role="status"><span>Memuat model…</span></p>
+    <noscript>Aktifkan JavaScript untuk membuka tur 3D.</noscript>
+  </main>
+  <div id="room-labels" class="room-labels" hidden></div>
+  <div id="joystick" class="joystick" aria-hidden="true" hidden><span></span></div>
+
+  <a id="back" href="/property/2" aria-label="Kembali ke detail properti"><span aria-hidden="true">‹</span> Kembali</a>
+
+  <div id="dock">
+    <button id="toggle-panel" type="button" aria-controls="side" aria-expanded="true" aria-label="Sembunyikan panel">
+      <span aria-hidden="true"></span>
+    </button>
+    <aside id="side" class="side" aria-label="Detail properti dan kontrol tur">
+      <header class="head">
+        <h1>Rumah 2 Lantai Kota Wisata Cibubur Blok G33</h1>
+        <p class="loc">Kota Wisata Cibubur, Ciangsana, Gunung Putri, Kabupaten Bogor</p>
+        <p class="price">Rp 1.850.000.000</p>
+        <dl class="facts">
+          <div><dt>Luas tanah</dt><dd>153 m²</dd></div>
+          <div><dt>Luas bangunan</dt><dd>117 m²</dd></div>
+          <div><dt>Kamar tidur</dt><dd>3</dd></div>
+          <div><dt>Kamar mandi</dt><dd>2</dd></div>
+          <div><dt>Lantai</dt><dd>2</dd></div>
+          <div><dt>Carport</dt><dd>1 mobil</dd></div>
+          <div><dt>Sertifikat</dt><dd>HGB</dd></div>
+          <div><dt>Listrik</dt><dd>2.200 watt</dd></div>
+        </dl>
+        <a class="cta" href="https://api.whatsapp.com/send/?phone=6281280269318&amp;text=Halo%2C%20saya%20tertarik%20dengan%20Rumah%202%20Lantai%20Kota%20Wisata%20Cibubur%20Blok%20G33." target="_blank" rel="noopener noreferrer">Hubungi agen via WhatsApp</a>
+      </header>
+
+      <section class="tour" aria-labelledby="tour-heading">
+        <h2 id="tour-heading">Tur virtual</h2>
+        <div class="modes" role="group" aria-label="Mode tampilan">
+          <button id="exterior-mode" type="button" aria-pressed="true" aria-controls="exterior-views" disabled>Eksterior</button>
+          <button id="plan-mode" type="button" aria-pressed="false" aria-controls="plan-views" disabled>Denah 3D</button>
+          <button id="interior-mode" type="button" aria-pressed="false" aria-controls="interior-views" disabled>Jelajahi</button>
+        </div>
+
+        <section class="views" aria-labelledby="views-heading">
+          <h3 id="views-heading">Sudut pandang</h3>
+          <div class="row" id="exterior-views">
+            <button class="view" id="front" type="button" aria-pressed="true" disabled>Depan</button>
+            <button class="view" id="rear" type="button" aria-pressed="false" disabled>Belakang</button>
+            <button class="view" id="aerial" type="button" aria-pressed="false" disabled>Udara</button>
+          </div>
+          <div class="row" id="plan-views" hidden role="group" aria-label="Lantai yang ditampilkan">
+            <button class="view" type="button" data-floor="1" aria-pressed="true">Lantai 1</button>
+            <button class="view" type="button" data-floor="2" aria-pressed="false">Lantai 2</button>
+            <button class="view" id="walk-selected" type="button" hidden>Jelajahi dari sini</button>
+          </div>
+          <div id="interior-views" hidden>
+            <h4>Lantai 1</h4>
+            <div class="row">
+              <button class="view" type="button" data-room="TerasDepan" aria-pressed="false" disabled>Teras depan</button>
+              <button class="view" type="button" data-room="RuangTamu" aria-pressed="false" disabled>Ruang tamu</button>
+              <button class="view" type="button" data-room="RuangMakan" aria-pressed="false" disabled>Ruang makan</button>
+              <button class="view" type="button" data-room="Tangga" aria-pressed="false" disabled>Tangga</button>
+              <button class="view" type="button" data-room="Dapur" aria-pressed="false" disabled>Dapur</button>
+              <button class="view" type="button" data-room="MandiBawah" aria-pressed="false" disabled>Kamar mandi</button>
+              <button class="view" type="button" data-room="TerasBelakang" aria-pressed="false" disabled>Teras belakang</button>
+            </div>
+            <h4>Lantai 2</h4>
+            <div class="row">
+              <button class="view" type="button" data-room="KamarUtama" aria-pressed="false" disabled>Kamar utama</button>
+              <button class="view" type="button" data-room="KamarDepan" aria-pressed="false" disabled>Kamar depan</button>
+              <button class="view" type="button" data-room="KamarBelakang" aria-pressed="false" disabled>Kamar belakang</button>
+              <button class="view" type="button" data-room="MandiAtas" aria-pressed="false" disabled>Kamar mandi</button>
+            </div>
+          </div>
+        </section>
+
+        <details class="views" open>
+          <summary>Tampilan</summary>
+          <fieldset id="appearance" disabled>
+            <label><input id="roof-switch" type="checkbox"> Buka atap</label>
+            <label><input id="door-switch" type="checkbox"> Buka pintu depan</label>
+            <label><input id="labels-switch" type="checkbox" checked> Label ruang (Denah 3D)</label>
+            <label><input id="lights-switch" type="checkbox" checked> Lampu dalam</label>
+            <label><input id="neighbors-switch" type="checkbox" checked> Rumah tetangga</label>
+            <label><input id="life-switch" type="checkbox"> Warga dan kendaraan</label>
+            <label><input id="quality-switch" type="checkbox"> Kualitas tinggi</label>
+          </fieldset>
+          <p id="door-message" class="note" role="status" hidden></p>
+        </details>
+        <details class="views">
+          <summary>Waktu <output id="time-value" for="time-slider">15.30</output></summary>
+          <input id="time-slider" aria-label="Jam simulasi" type="range" min="5.5" max="22" step=".25" value="15.5" disabled>
+          <div class="scale"><span>Pagi</span><span>Siang</span><span>Malam</span></div>
+        </details>
+        <details class="views" id="room-settings">
+          <summary>Kustomisasi ruangan</summary>
+          <fieldset id="customization" disabled>
+            <label for="finish-room">Ruangan</label>
+            <select id="finish-room"></select>
+            <label for="finish-furniture">Paket furnitur</label>
+            <select id="finish-furniture">
+              <option value="original">Sesuai foto</option>
+              <option value="open">Ruang lebih lega</option>
+            </select>
+            <label for="finish-wall">Warna dinding aksen</label>
+            <select id="finish-wall">
+              <option value="original">Sesuai foto</option>
+              <option value="warm">Krem hangat</option>
+              <option value="sage">Hijau sage</option>
+            </select>
+            <label for="finish-floor">Material lantai</label>
+            <select id="finish-floor">
+              <option value="original">Keramik sesuai foto</option>
+              <option value="cream">Keramik krem</option>
+              <option value="wood">Kayu oak</option>
+            </select>
+            <button class="view" id="walk-finish-room" type="button">Jelajahi dari ruang ini</button>
+          </fieldset>
+        </details>
+        <p id="controls" class="note">Seret untuk memutar. Gulir atau cubit untuk zoom. Gunakan tombol kanan mouse atau dua jari untuk menggeser.</p>
+        <p class="note">Lingkungan luar dimodelkan secara sederhana dari tampak depan.</p>
+        <p class="note">Denah dan penempatan furnitur merupakan perkiraan dari foto listing.</p>
+      </section>
+    </aside>
+  </div>
+  <script type="module" src="./viewer.js?v=fitur-tur"></script>
+</body>
+</html>
