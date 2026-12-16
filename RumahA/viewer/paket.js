@@ -41,238 +41,486 @@ function cyl(g, r1, r2, h, m, x = 0, y = 0, z = 0, seg = 16) {
   const mesh = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, seg), m);
   mesh.position.set(x, y + h / 2, z); mesh.castShadow = mesh.receiveShadow = true; g.add(mesh); return mesh;
 }
-// bantal: kotak bersegmen yang 'digembungkan' ke arah bola, lalu diskalakan
-function puff(w, h, d, k = 0.45) {
-  const geo = new THREE.BoxGeometry(1, 1, 1, 10, 6, 10), p = geo.attributes.position, v = new THREE.Vector3();
+function rbx(g, w, h, d, m, x = 0, y = 0, z = 0, r = 0.015, ry = 0) {
+  const rad = Math.min(r, w * 0.42, h * 0.42, d * 0.42);
+  const geo = new THREE.BoxGeometry(w, h, d, 2, 2, 2);
+  const p = geo.attributes.position, hw = w / 2 - rad, hh = h / 2 - rad, hd = d / 2 - rad;
+  const v = new THREE.Vector3(), c = new THREE.Vector3();
   for (let i = 0; i < p.count; i++) {
     v.fromBufferAttribute(p, i);
-    const sph = v.clone().normalize().multiplyScalar(0.5 * Math.SQRT2 * 0.82);
-    v.lerp(sph, k); p.setXYZ(i, v.x * w, v.y * h, v.z * d);
+    c.set(THREE.MathUtils.clamp(v.x, -hw, hw), THREE.MathUtils.clamp(v.y, -hh, hh), THREE.MathUtils.clamp(v.z, -hd, hd));
+    const df = v.clone().sub(c);
+    if (df.lengthSq() > 1e-8) { df.normalize().multiplyScalar(rad); v.copy(c).add(df); p.setXYZ(i, v.x, v.y, v.z); }
+  }
+  geo.computeVertexNormals();
+  const mesh = new THREE.Mesh(geo, m);
+  mesh.position.set(x, y + h / 2, z); mesh.rotation.y = ry;
+  mesh.castShadow = mesh.receiveShadow = true; g.add(mesh); return mesh;
+}
+// bantal: kotak bersegmen yang 'digembungkan' dengan sedikit lekukan kain natural
+function puff(w, h, d, k = 0.48) {
+  const geo = new THREE.BoxGeometry(1, 1, 1, 8, 5, 8), p = geo.attributes.position, v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i);
+    const sph = v.clone().normalize().multiplyScalar(0.5 * Math.SQRT2 * 0.84);
+    v.lerp(sph, k);
+    const crease = 1 - 0.08 * Math.exp(-(v.x * v.x * 10 + v.z * v.z * 6));
+    p.setXYZ(i, v.x * w, v.y * h * crease, v.z * d);
   }
   geo.computeVertexNormals(); return geo;
 }
+// selimut bed cover dengan tepi membulat & gelombang lipatan kain lembut
+function duvetGeo(w, h, d, folds = 0.012) {
+  const geo = new THREE.BoxGeometry(w, h, d, 10, 2, 10);
+  const p = geo.attributes.position, r = Math.min(0.032, h * 0.45);
+  const hw = w / 2 - r, hh = h / 2 - r, hd = d / 2 - r;
+  const v = new THREE.Vector3(), c = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i);
+    c.set(THREE.MathUtils.clamp(v.x, -hw, hw), THREE.MathUtils.clamp(v.y, -hh, hh), THREE.MathUtils.clamp(v.z, -hd, hd));
+    const df = v.clone().sub(c);
+    if (df.lengthSq() > 1e-8) { df.normalize().multiplyScalar(r); v.copy(c).add(df); }
+    if (v.y > 0) {
+      const wave = Math.sin(v.x * 9.5 + v.z * 3.2) * 0.6 + Math.cos(v.z * 7.8 - v.x * 4.1) * 0.4;
+      v.y += wave * folds;
+    }
+    p.setXYZ(i, v.x, v.y, v.z);
+  }
+  geo.computeVertexNormals(); return geo;
+}
+// tekstur anyaman karpet & layar TV/monitor prosedural (di-cache)
+const _texCache = {};
+function rugTex(c1, c2) {
+  const k = c1 + '_' + c2;
+  if (_texCache[k]) return _texCache[k];
+  const cv = document.createElement('canvas'); cv.width = cv.height = 512;
+  const g = cv.getContext('2d');
+  g.fillStyle = c2; g.fillRect(0, 0, 512, 512);
+  // bingkai border lembut
+  g.strokeStyle = c1; g.lineWidth = 38; g.strokeRect(19, 19, 474, 474);
+  g.strokeStyle = 'rgba(255,255,255,0.22)'; g.lineWidth = 4; g.strokeRect(46, 46, 420, 420);
+  // serat anyaman tenun halus
+  for (let y = 0; y < 512; y += 3) {
+    g.fillStyle = y % 6 === 0 ? 'rgba(0,0,0,0.045)' : 'rgba(255,255,255,0.04)';
+    g.fillRect(0, y, 512, 1.5);
+  }
+  for (let x = 0; x < 512; x += 4) {
+    g.fillStyle = x % 8 === 0 ? 'rgba(0,0,0,0.035)' : 'rgba(255,255,255,0.03)';
+    g.fillRect(x, 0, 1.5, 512);
+  }
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  return (_texCache[k] = t);
+}
+function screenTex(kind = 'tv') {
+  const k = 'scr_' + kind;
+  if (_texCache[k]) return _texCache[k];
+  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 288;
+  const g = cv.getContext('2d');
+  const gr = g.createLinearGradient(0, 0, 512, 288);
+  if (kind === 'tv') {
+    gr.addColorStop(0, '#0f1c2e'); gr.addColorStop(0.55, '#253d56'); gr.addColorStop(1, '#c7895c');
+    g.fillStyle = gr; g.fillRect(0, 0, 512, 288);
+    // siluet pegunungan senja sinematik
+    g.fillStyle = '#182636'; g.beginPath(); g.moveTo(0, 288); g.lineTo(0, 190); g.lineTo(130, 125); g.lineTo(260, 178); g.lineTo(395, 110); g.lineTo(512, 175); g.lineTo(512, 288); g.fill();
+    g.fillStyle = '#0d1520'; g.beginPath(); g.moveTo(0, 288); g.lineTo(0, 225); g.lineTo(180, 175); g.lineTo(350, 215); g.lineTo(512, 185); g.lineTo(512, 288); g.fill();
+  } else {
+    gr.addColorStop(0, '#131824'); gr.addColorStop(1, '#1d2b42');
+    g.fillStyle = gr; g.fillRect(0, 0, 512, 288);
+    // jendela kode/UI minimalis
+    g.fillStyle = 'rgba(255,255,255,0.06)'; g.fillRect(28, 24, 210, 220); g.fillRect(254, 24, 230, 130); g.fillRect(254, 166, 230, 78);
+    g.fillStyle = 'rgba(90,180,255,0.35)'; g.fillRect(42, 44, 110, 8); g.fillRect(42, 66, 150, 6); g.fillRect(42, 84, 90, 6);
+    g.fillStyle = 'rgba(255,175,100,0.35)'; g.fillRect(270, 44, 130, 8); g.fillRect(270, 66, 170, 6);
+  }
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
+  return (_texCache[k] = t);
+}
 function rnd(seed) { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
 
-// ------------------------------------------------------------ furnitur low-poly
-// (pengganti sementara; ganti dengan model Kenney / Quaternius CC0 bila sudah ada)
+// ------------------------------------------------------------ furnitur detail (beveled + organik + PBR)
 const F = {
   meja(w, d, h = 0.75, top = 'oak', leg = 'metal') {
     const m = MAT(), g = new THREE.Group();
-    bx(g, w, 0.03, d, m[top], 0, h - 0.03, 0);
+    rbx(g, w, 0.032, d, m[top], 0, h - 0.032, 0, 0.008);
     for (const sx of [-1, 1]) {
-      bx(g, 0.04, h - 0.03, 0.04, m[leg], sx * (w / 2 - 0.05), 0, d / 2 - 0.05);
-      bx(g, 0.04, h - 0.03, 0.04, m[leg], sx * (w / 2 - 0.05), 0, -d / 2 + 0.05);
+      for (const sz of [-1, 1]) {
+        const legM = cyl(g, 0.015, 0.022, h - 0.032, m[leg], sx * (w / 2 - 0.06), 0, sz * (d / 2 - 0.06), 12);
+        legM.rotation.z = sx * -0.04;
+      }
     }
-    bx(g, w - 0.1, 0.04, 0.02, m[leg], 0, h - 0.1, -d / 2 + 0.05);
+    bx(g, w - 0.14, 0.035, 0.02, m[leg], 0, h - 0.085, -d / 2 + 0.065);
+    // alas meja (desk mat) kulit gelap tipis
+    const pad = rbx(g, Math.min(w * 0.65, 0.72), 0.004, Math.min(d * 0.56, 0.34), m.black, 0, h, 0.05, 0.002);
+    pad.castShadow = false;
     return g;
   },
   kursiKerja(gaming = false) {
     const m = MAT(), g = new THREE.Group();
     const seatM = gaming ? m.black : m.fabric;
     for (let i = 0; i < 5; i++) {
-      const a = i / 5 * Math.PI * 2, s = bx(g, 0.05, 0.03, 0.3, m.metal, Math.sin(a) * 0.14, 0.04, Math.cos(a) * 0.14, a);
+      const a = i / 5 * Math.PI * 2;
+      const s = rbx(g, 0.04, 0.026, 0.28, m.metal, Math.sin(a) * 0.14, 0.045, Math.cos(a) * 0.14, 0.008, a);
       s.castShadow = false;
+      cyl(g, 0.022, 0.022, 0.038, m.black, Math.sin(a) * 0.26, 0.005, Math.cos(a) * 0.26, 10);
     }
-    cyl(g, 0.025, 0.025, 0.36, m.chrome, 0, 0.07);
-    bx(g, 0.5, 0.08, 0.48, seatM, 0, 0.43);
-    const bh = gaming ? 0.85 : 0.52;
-    bx(g, gaming ? 0.52 : 0.46, bh, 0.07, seatM, 0, 0.53, -0.21);
+    cyl(g, 0.024, 0.028, 0.35, m.chrome, 0, 0.07, 0, 14);
+    rbx(g, 0.50, 0.085, 0.48, seatM, 0, 0.42, 0, 0.028);
+    const bh = gaming ? 0.84 : 0.50;
+    const back = rbx(g, gaming ? 0.50 : 0.46, bh, 0.075, seatM, 0, 0.51, -0.21, 0.028);
+    back.rotation.x = -0.08;
+    // sandaran tangan melengkung
+    for (const sx of [-1, 1]) {
+      cyl(g, 0.014, 0.014, 0.20, m.metal, sx * 0.265, 0.46, -0.02, 10);
+      rbx(g, 0.055, 0.026, 0.28, m.black, sx * 0.265, 0.65, -0.01, 0.01);
+    }
     if (gaming) {
-      bx(g, 0.06, bh - 0.1, 0.075, m.red, -0.2, 0.58, -0.21);
-      bx(g, 0.06, bh - 0.1, 0.075, m.red, 0.2, 0.58, -0.21);
-      bx(g, 0.05, 0.22, 0.3, m.black, -0.27, 0.47, 0); bx(g, 0.05, 0.22, 0.3, m.black, 0.27, 0.47, 0);
+      rbx(g, 0.055, bh - 0.14, 0.08, m.red, -0.21, 0.56, -0.20, 0.018);
+      rbx(g, 0.055, bh - 0.14, 0.08, m.red, 0.21, 0.56, -0.20, 0.018);
+      const neck = new THREE.Mesh(puff(0.24, 0.11, 0.08, 0.5), m.red);
+      neck.position.set(0, 1.18, -0.18); neck.castShadow = true; g.add(neck);
     }
     return g;
   },
   monitor(inch = 24, curved = false) {
     const m = MAT(), g = new THREE.Group();
     const w = inch * 0.0221, h = w * 0.5625;
-    bx(g, 0.22, 0.015, 0.16, m.metal, 0, 0, 0);
-    bx(g, 0.04, 0.22, 0.03, m.metal, 0, 0.015, -0.03);
-    bx(g, w + 0.02, h + 0.02, 0.035, m.black, 0, 0.12, -0.03);
-    bx(g, w, h, 0.005, m.screen, 0, 0.13, -0.01);
+    rbx(g, 0.23, 0.012, 0.16, m.metal, 0, 0, 0, 0.005);
+    rbx(g, 0.036, 0.23, 0.022, m.metal, 0, 0.012, -0.035, 0.006);
+    rbx(g, w + 0.014, h + 0.014, 0.024, m.black, 0, 0.125, -0.025, 0.006);
+    const scrMat = new THREE.MeshStandardMaterial({ map: screenTex('desk'), emissiveMap: screenTex('desk'), emissive: '#a8c8ff', emissiveIntensity: 0.45, roughness: 0.12, metalness: 0.05 });
+    const scr = new THREE.Mesh(new THREE.PlaneGeometry(w, h), scrMat);
+    scr.position.set(0, 0.132 + h / 2, -0.012); g.add(scr);
     return g;
   },
-  keyboard() { const m = MAT(), g = new THREE.Group(); bx(g, 0.44, 0.02, 0.14, m.black, 0, 0, 0); bx(g, 0.06, 0.02, 0.1, m.black, 0.32, 0, 0); return g; },
+  keyboard() {
+    const m = MAT(), g = new THREE.Group();
+    rbx(g, 0.42, 0.018, 0.135, m.black, 0, 0, 0, 0.005);
+    bx(g, 0.38, 0.006, 0.105, m.metal, 0, 0.017, 0);
+    // mouse ergonomis membulat
+    const mouse = new THREE.Mesh(puff(0.062, 0.032, 0.105, 0.55), m.black);
+    mouse.position.set(0.30, 0.014, 0.01); mouse.castShadow = true; g.add(mouse);
+    return g;
+  },
   lampuMeja() {
     const m = MAT(), g = new THREE.Group();
-    cyl(g, 0.07, 0.08, 0.02, m.metal);
-    const arm = bx(g, 0.02, 0.38, 0.02, m.metal, 0, 0.02, 0); arm.rotation.x = 0.25;
-    const head = cyl(g, 0.03, 0.08, 0.1, m.shade, 0, 0.36, 0.09); head.rotation.x = 0.5;
-    g.userData.light = { color: '#ffd29a', intensity: 1.8, y: 0.42, z: 0.1, dist: 3 };
+    cyl(g, 0.072, 0.08, 0.02, m.metal, 0, 0, 0, 20);
+    const arm = cyl(g, 0.008, 0.009, 0.36, m.metal, 0, 0.02, -0.01, 10); arm.rotation.x = 0.22;
+    const head = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.082, 0.11, 20, 1, true), m.shade);
+    head.material.side = THREE.DoubleSide;
+    head.position.set(0, 0.38, 0.08); head.rotation.x = 0.45; head.castShadow = true; g.add(head);
+    g.userData.light = { color: '#ffd29a', intensity: 1.9, y: 0.39, z: 0.1, dist: 3.2 };
     return g;
   },
   rakBuku(w, h, d, tone = 'white', seed = 3) {
-    const m = MAT(), g = new THREE.Group(), r = rnd(seed), t = 0.02;
-    bx(g, t, h, d, m[tone], -w / 2 + t / 2, 0, 0); bx(g, t, h, d, m[tone], w / 2 - t / 2, 0, 0);
-    bx(g, w, t, d, m[tone], 0, h - t, 0); bx(g, w, 0.06, d, m[tone], 0, 0, 0);
-    bx(g, w, h, 0.01, m[tone], 0, 0, -d / 2 + 0.005);
+    const m = MAT(), g = new THREE.Group(), r = rnd(seed), t = 0.022;
+    rbx(g, t, h, d, m[tone], -w / 2 + t / 2, 0, 0, 0.005); rbx(g, t, h, d, m[tone], w / 2 - t / 2, 0, 0, 0.005);
+    rbx(g, w, t, d, m[tone], 0, h - t, 0, 0.005); rbx(g, w, 0.065, d, m[tone], 0, 0, 0, 0.005);
+    bx(g, w, h, 0.012, m[tone], 0, 0, -d / 2 + 0.006);
     const n = Math.max(3, Math.round(h / 0.38));
     for (let i = 1; i < n; i++) {
-      const y = 0.06 + i * (h - 0.08) / n;
-      bx(g, w - 2 * t, t, d - 0.01, m[tone], 0, y - t, 0.005);
+      const y = 0.065 + i * (h - 0.09) / n;
+      rbx(g, w - 2 * t, t, d - 0.01, m[tone], 0, y - t, 0.005, 0.004);
     }
     for (let i = 0; i < n; i++) {
-      const y0 = 0.06 + i * (h - 0.08) / n + (i ? 0 : 0);
-      let x = -w / 2 + t + 0.02;
-      while (x < w / 2 - t - 0.12) {
-        if (r() < 0.18) { x += 0.08 + r() * 0.1; continue; }
-        const bw = 0.025 + r() * 0.03, bh = 0.17 + r() * 0.1;
-        bx(g, bw, Math.min(bh, (h - 0.08) / n - 0.04), d * 0.75, m.books[Math.floor(r() * m.books.length)], x + bw / 2, y0, 0.01);
+      const y0 = 0.065 + i * (h - 0.09) / n;
+      let x = -w / 2 + t + 0.025;
+      while (x < w / 2 - t - 0.14) {
+        if (r() < 0.24) {
+          // hiasan vas keramik kecil di sela buku
+          if (r() < 0.45) cyl(g, 0.024, 0.036, 0.13, m.ceramic, x + 0.045, y0, 0.02, 14);
+          x += 0.11 + r() * 0.1; continue;
+        }
+        const bw = 0.024 + r() * 0.028, bh = 0.17 + r() * 0.1;
+        rbx(g, bw, Math.min(bh, (h - 0.09) / n - 0.045), d * 0.72, m.books[Math.floor(r() * m.books.length)], x + bw / 2, y0, 0.01, 0.003);
         x += bw + 0.004;
       }
     }
     return g;
   },
+  // Tanaman hias realistis (Fiddle-Leaf Fig / Monstera daun melengkung + pot keramik + kaki kayu)
   tanaman(h = 1.0) {
     const m = MAT(), g = new THREE.Group();
-    cyl(g, 0.16, 0.12, 0.32, m.pot, 0, 0, 0, 12);
-    const leaf = new THREE.Mesh(new THREE.IcosahedronGeometry(0.3, 1), m.leaf);
-    leaf.scale.set(1, (h - 0.3) / 0.55, 1); leaf.position.y = 0.3 + (h - 0.3) / 2;
-    leaf.castShadow = true; g.add(leaf);
+    const r = rnd(Math.round(h * 100) + 17);
+    // dudukan kaki kayu minimalis + pot keramik melengkung (Lathe)
+    for (let i = 0; i < 4; i++) {
+      const a = i * Math.PI / 2 + Math.PI / 4;
+      cyl(g, 0.012, 0.014, 0.18, m.oak, Math.cos(a) * 0.145, 0, Math.sin(a) * 0.145, 8);
+    }
+    const potPts = [
+      new THREE.Vector2(0.0, 0.06), new THREE.Vector2(0.115, 0.06),
+      new THREE.Vector2(0.155, 0.17), new THREE.Vector2(0.165, 0.31),
+      new THREE.Vector2(0.152, 0.34), new THREE.Vector2(0.138, 0.335),
+      new THREE.Vector2(0.138, 0.28),
+    ];
+    const pot = new THREE.Mesh(new THREE.LatheGeometry(potPts, 24), m.ceramic);
+    pot.castShadow = pot.receiveShadow = true; g.add(pot);
+    // tanah gelap di dalam pot
+    cyl(g, 0.138, 0.135, 0.02, m.black, 0, 0.285, 0, 18);
+
+    // bentuk helai daun melengkung organik
+    const leafShape = new THREE.Shape();
+    leafShape.moveTo(0, 0);
+    leafShape.bezierCurveTo(0.065, 0.04, 0.085, 0.14, 0.045, 0.22);
+    leafShape.bezierCurveTo(0.02, 0.26, 0.005, 0.28, 0, 0.29);
+    leafShape.bezierCurveTo(-0.005, 0.28, -0.02, 0.26, -0.045, 0.22);
+    leafShape.bezierCurveTo(-0.085, 0.14, -0.065, 0.04, 0, 0);
+    const leafGeo = new THREE.ShapeGeometry(leafShape, 3);
+    const lp = leafGeo.attributes.position;
+    for (let i = 0; i < lp.count; i++) {
+      const lx = lp.getX(i), ly = lp.getY(i);
+      const bend = -ly * ly * 0.95 + Math.abs(lx) * 0.18;
+      lp.setZ(i, bend);
+    }
+    leafGeo.computeVertexNormals();
+    const leafMatA = _texCache.leafA || (_texCache.leafA = new THREE.MeshStandardMaterial({ color: '#396834', roughness: 0.55, metalness: 0.02, side: THREE.DoubleSide }));
+    const leafMatB = _texCache.leafB || (_texCache.leafB = new THREE.MeshStandardMaterial({ color: '#4c7d41', roughness: 0.5, metalness: 0.02, side: THREE.DoubleSide }));
+
+    const stemH = Math.max(0.45, h - 0.34);
+    const stems = 3;
+    for (let s = 0; s < stems; s++) {
+      const ang = s * (Math.PI * 2 / stems) + 0.4;
+      const sh = stemH * (0.72 + s * 0.14);
+      const tx = Math.cos(ang) * 0.07, tz = Math.sin(ang) * 0.07;
+      const curve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(tx * 0.2, 0.29, tz * 0.2),
+        new THREE.Vector3(tx * 0.65, 0.29 + sh * 0.5, tz * 0.65),
+        new THREE.Vector3(tx * 1.15, 0.29 + sh, tz * 1.15),
+      ]);
+      const st = new THREE.Mesh(new THREE.TubeGeometry(curve, 5, 0.011 - s * 0.001, 5, false), m.walnut);
+      st.castShadow = true; g.add(st);
+
+      const nLeaves = 5;
+      for (let k = 0; k < nLeaves; k++) {
+        const t = 0.3 + (k / (nLeaves - 1)) * 0.7;
+        const pt = curve.getPoint(t);
+        const lm = new THREE.Mesh(leafGeo, (k + s) % 2 === 0 ? leafMatA : leafMatB);
+        lm.position.copy(pt);
+        const la = ang + k * 2.399 + (r() - 0.5) * 0.3;
+        lm.rotation.set(0.35 + (1 - t) * 0.55, la, (r() - 0.5) * 0.22);
+        const sc = (0.72 + 0.42 * Math.sin(t * Math.PI * 0.85)) * Math.min(1.15, h);
+        lm.scale.setScalar(sc);
+        lm.castShadow = false; lm.receiveShadow = true;
+        g.add(lm);
+      }
+    }
     return g;
   },
   bufetTV(w, d, h) {
     const m = MAT(), g = new THREE.Group();
-    bx(g, w, h - 0.06, d, m.walnut, 0, 0.06, 0);
-    for (const sx of [-1, 1]) bx(g, 0.04, 0.06, 0.04, m.metal, sx * (w / 2 - 0.08), 0, 0);
-    const n = Math.max(2, Math.round(w / 0.55));
-    for (let i = 0; i < n; i++) bx(g, w / n - 0.02, h - 0.12, 0.01, m.oak, -w / 2 + (i + 0.5) * w / n, 0.09, d / 2);
+    rbx(g, w, h - 0.11, d, m.walnut, 0, 0.11, 0, 0.014);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      const lg = cyl(g, 0.013, 0.02, 0.115, m.metal, sx * (w / 2 - 0.10), 0, sz * (d / 2 - 0.08), 10);
+      lg.rotation.z = sx * -0.1;
+    }
+    // pintu bergaris vertikal (fluted wood slats)
+    const n = Math.max(2, Math.round(w / 0.52)), dw = (w - 0.06) / n;
+    for (let i = 0; i < n; i++) {
+      const px = -w / 2 + 0.03 + (i + 0.5) * dw;
+      rbx(g, dw - 0.014, h - 0.16, 0.016, m.oak, px, 0.135, d / 2 - 0.002, 0.005);
+      // gagang kuningan tipis
+      bx(g, 0.01, 0.09, 0.018, m.chrome, px + (i % 2 ? -dw * 0.36 : dw * 0.36), 0.135 + (h - 0.16) * 0.5, d / 2 + 0.012);
+    }
     return g;
   },
   tv(inch) {
     const m = MAT(), g = new THREE.Group();
     const w = inch * 0.0221, h = w * 0.5625;
-    bx(g, w * 0.35, 0.015, 0.2, m.metal, 0, 0, 0);
-    bx(g, 0.05, 0.08, 0.03, m.metal, 0, 0.015, -0.02);
-    bx(g, w + 0.015, h + 0.015, 0.035, m.black, 0, 0.09, -0.02);
-    bx(g, w, h, 0.005, m.screen, 0, 0.0975, 0.0);
-    g.userData.light = { color: '#9ec3ff', intensity: 1.2, y: 0.09 + h / 2, z: 0.6, dist: 3.5 };
+    // dua kaki V ramping
+    for (const sx of [-1, 1]) {
+      rbx(g, 0.018, 0.012, 0.22, m.metal, sx * w * 0.34, 0, 0, 0.004);
+      rbx(g, 0.016, 0.07, 0.02, m.metal, sx * w * 0.34, 0.01, -0.015, 0.004);
+    }
+    rbx(g, w + 0.014, h + 0.014, 0.026, m.black, 0, 0.075, -0.02, 0.006);
+    const tvMat = new THREE.MeshStandardMaterial({ map: screenTex('tv'), emissiveMap: screenTex('tv'), emissive: '#b4d0ff', emissiveIntensity: 0.55, roughness: 0.08, metalness: 0.08 });
+    const scr = new THREE.Mesh(new THREE.PlaneGeometry(w, h), tvMat);
+    scr.position.set(0, 0.082 + h / 2, -0.006); g.add(scr);
+    g.userData.light = { color: '#9ec3ff', intensity: 1.3, y: 0.09 + h / 2, z: 0.6, dist: 3.5 };
     g.userData.inch = inch;
     return g;
   },
   sofa(w, d = 0.88, kain = 'fabric2') {
-    const m = MAT(), g = new THREE.Group(), arm = 0.16;
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) bx(g, 0.05, 0.08, 0.05, m.walnut, sx * (w / 2 - 0.08), 0, sz * (d / 2 - 0.08));
-    bx(g, w, 0.3, d, m[kain], 0, 0.08, 0);
+    const m = MAT(), g = new THREE.Group(), arm = 0.15;
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      const lg = cyl(g, 0.018, 0.026, 0.10, m.walnut, sx * (w / 2 - 0.09), 0, sz * (d / 2 - 0.09), 12);
+      lg.rotation.z = sx * -0.08;
+    }
+    rbx(g, w, 0.22, d, m[kain], 0, 0.10, 0, 0.04);
     const seats = Math.max(1, Math.round((w - 2 * arm) / 0.62)), sw = (w - 2 * arm) / seats;
     for (let i = 0; i < seats; i++) {
-      bx(g, sw - 0.02, 0.1, d - 0.25, m[kain], -w / 2 + arm + (i + 0.5) * sw, 0.38, 0.1);
-      bx(g, sw - 0.03, 0.42, 0.18, m[kain], -w / 2 + arm + (i + 0.5) * sw, 0.38, -d / 2 + 0.14);
+      const sx = -w / 2 + arm + (i + 0.5) * sw;
+      rbx(g, sw - 0.02, 0.14, d - 0.20, m[kain], sx, 0.31, 0.08, 0.05);
+      const bk = rbx(g, sw - 0.03, 0.42, 0.17, m[kain], sx, 0.39, -d / 2 + 0.14, 0.055);
+      bk.rotation.x = -0.14;
     }
-    for (const sx of [-1, 1]) bx(g, arm, 0.55, d, m[kain], sx * (w / 2 - arm / 2), 0.08, 0);
-    bx(g, 0.4, 0.34, 0.12, m.cushion, -w / 2 + arm + 0.3, 0.45, -d / 2 + 0.3, 0.2);
+    for (const sx of [-1, 1]) rbx(g, arm, 0.52, d - 0.02, m[kain], sx * (w / 2 - arm / 2), 0.10, 0, 0.045);
+    const pil = new THREE.Mesh(puff(0.38, 0.36, 0.14, 0.5), m.cushion);
+    pil.position.set(-w / 2 + arm + 0.24, 0.58, -d / 2 + 0.30); pil.rotation.set(-0.22, 0.28, 0.06);
+    pil.castShadow = pil.receiveShadow = true; g.add(pil);
     return g;
   },
   mejaKopi(w, d) {
     const m = MAT(), g = new THREE.Group();
-    bx(g, w, 0.035, d, m.oak, 0, 0.38, 0);
-    bx(g, w - 0.1, 0.02, d - 0.1, m.walnut, 0, 0.12, 0);
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) bx(g, 0.035, 0.38, 0.035, m.walnut, sx * (w / 2 - 0.05), 0, sz * (d / 2 - 0.05));
+    rbx(g, w, 0.032, d, m.oak, 0, 0.38, 0, 0.01);
+    rbx(g, w - 0.14, 0.02, d - 0.14, m.walnut, 0, 0.13, 0, 0.006);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      const lg = cyl(g, 0.014, 0.02, 0.38, m.walnut, sx * (w / 2 - 0.08), 0, sz * (d / 2 - 0.08), 12);
+      lg.rotation.z = sx * -0.06;
+    }
+    // tumpukan buku & vas dekorasi di atas meja kopi
+    rbx(g, 0.24, 0.025, 0.18, m.white, -0.15, 0.412, 0.02, 0.004, 0.12);
+    rbx(g, 0.20, 0.022, 0.15, m.books[1], -0.14, 0.437, 0.02, 0.004, -0.05);
+    cyl(g, 0.036, 0.048, 0.12, m.ceramic, 0.18, 0.412, -0.04, 18);
     return g;
   },
   karpet(w, d, a1 = 'rugA', a2 = 'rugB') {
     const m = MAT(), g = new THREE.Group();
-    const a = bx(g, w, 0.01, d, m[a1], 0, 0.002, 0); a.castShadow = false;
-    const b = bx(g, w - 0.16, 0.012, d - 0.16, m[a2], 0, 0.002, 0); b.castShadow = false;
+    const c1 = '#' + m[a1].color.getHexString(), c2 = '#' + m[a2].color.getHexString();
+    const rm = new THREE.MeshStandardMaterial({ map: rugTex(c1, c2), roughness: 0.98, metalness: 0 });
+    const a = rbx(g, w, 0.012, d, rm, 0, 0.001, 0, 0.005); a.castShadow = false;
     g.userData.noCollide = true;
     return g;
   },
   lampuBerdiri() {
     const m = MAT(), g = new THREE.Group();
-    cyl(g, 0.15, 0.16, 0.025, m.metal);
-    cyl(g, 0.012, 0.012, 1.4, m.metal, 0, 0.025);
-    cyl(g, 0.15, 0.2, 0.28, m.shade, 0, 1.32);
-    g.userData.light = { color: '#ffc98a', intensity: 2.2, y: 1.4, z: 0, dist: 4 };
+    cyl(g, 0.15, 0.165, 0.024, m.metal, 0, 0, 0, 24);
+    cyl(g, 0.011, 0.013, 1.38, m.metal, 0, 0.024, 0, 14);
+    const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.21, 0.28, 28, 1, true), m.shade);
+    sh.material.side = THREE.DoubleSide;
+    sh.position.y = 1.46; sh.castShadow = true; g.add(sh);
+    g.userData.light = { color: '#ffc98a', intensity: 2.3, y: 1.42, z: 0, dist: 4.2 };
     return g;
   },
   pc() {
     const m = MAT(), g = new THREE.Group();
-    bx(g, 0.2, 0.44, 0.42, m.black, 0, 0, 0);
-    bx(g, 0.005, 0.38, 0.36, m.ledC, 0.101, 0.03, 0);
+    rbx(g, 0.21, 0.44, 0.42, m.black, 0, 0, 0, 0.012);
+    bx(g, 0.005, 0.36, 0.34, m.ledC, 0.104, 0.04, 0);
     return g;
   },
   beanbag() {
     const m = MAT(), g = new THREE.Group();
-    const b = new THREE.Mesh(new THREE.IcosahedronGeometry(0.4, 2), m.red);
-    b.scale.set(1, 0.6, 1); b.position.y = 0.24; b.castShadow = b.receiveShadow = true; g.add(b);
+    const b = new THREE.Mesh(puff(0.76, 0.48, 0.76, 0.65), m.red);
+    b.position.y = 0.23; b.castShadow = b.receiveShadow = true; g.add(b);
     return g;
   },
   // ---- kamar tidur. Kasur: kepala (headboard) di -Z menempel dinding, kaki ke +Z
   kasur(w) {
-    const m = MAT(), g = new THREE.Group(), D = 2.08, W = w + 0.06, zb = 0.04; // zb: pusat rangka (di depan headboard 8 cm)
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) bx(g, 0.06, 0.07, 0.06, m.metal, sx * (W / 2 - 0.07), 0, zb + sz * (1.0 - 0.07));
-    bx(g, W, 0.24, 2.0, m.walnut, 0, 0.07, zb);                        // rangka/divan
-    bx(g, w, 0.22, 1.97, m.sheet, 0, 0.31, zb);                        // kasur + sprei
-    const dz0 = -D / 2 + 0.08 + 0.62, dz1 = D / 2 + 0.015, dl = dz1 - dz0, dc = (dz0 + dz1) / 2;
-    bx(g, w + 0.06, 0.05, dl, m.duvet, 0, 0.53, dc);                  // bed cover di atas
-    for (const sx of [-1, 1]) bx(g, 0.03, 0.27, dl, m.duvet, sx * (w / 2 + 0.03), 0.31, dc); // jatuhan samping
-    bx(g, w + 0.06, 0.27, 0.03, m.duvet, 0, 0.31, dz1);               // jatuhan depan
-    bx(g, w + 0.07, 0.085, 0.2, m.duvet, 0, 0.53, dz0 + 0.1);          // lipatan atas selimut
-    bx(g, w + 0.1, 0.06, 0.42, m.throw, 0, 0.575, D / 2 - 0.32);       // selimut aksen di kaki kasur
-    for (const sx of [-1, 1]) bx(g, 0.035, 0.2, 0.42, m.throw, sx * (w / 2 + 0.065), 0.4, D / 2 - 0.32);
-    const n = w >= 1.4 ? 2 : 1, pw = (w - 0.12) / n - 0.04;
-    for (let i = 0; i < n; i++) {                                       // bantal (bulat lembut)
+    const m = MAT(), g = new THREE.Group(), D = 2.08, W = w + 0.06, zb = 0.04;
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      cyl(g, 0.022, 0.032, 0.085, m.walnut, sx * (W / 2 - 0.08), 0, zb + sz * (0.98 - 0.08), 12);
+    }
+    rbx(g, W, 0.22, 2.0, m.walnut, 0, 0.08, zb, 0.02);                        // rangka divan membulat
+    rbx(g, w, 0.22, 1.96, m.sheet, 0, 0.30, zb, 0.042);                       // kasur empuk membulat
+    // bed cover bergelombang lembut (bukan kotak 90 derajat)
+    const dz0 = -D / 2 + 0.08 + 0.60, dz1 = D / 2 + 0.015, dl = dz1 - dz0, dc = (dz0 + dz1) / 2;
+    const topDuvet = new THREE.Mesh(duvetGeo(w + 0.07, 0.075, dl, 0.012), m.duvet);
+    topDuvet.position.set(0, 0.545, dc); topDuvet.castShadow = topDuvet.receiveShadow = true; g.add(topDuvet);
+    // jatuhan samping & depan membulat halus
+    for (const sx of [-1, 1]) rbx(g, 0.045, 0.26, dl - 0.02, m.duvet, sx * (w / 2 + 0.025), 0.30, dc, 0.02);
+    rbx(g, w + 0.07, 0.26, 0.045, m.duvet, 0, 0.30, dz1 - 0.01, 0.02);
+    // lipatan atas selimut (collar empuk)
+    const fold = new THREE.Mesh(duvetGeo(w + 0.08, 0.085, 0.22, 0.008), m.duvet);
+    fold.position.set(0, 0.575, dz0 + 0.11); fold.castShadow = fold.receiveShadow = true; g.add(fold);
+    // selimut aksen (throw) melengkung lembut di kaki kasur
+    const thr = new THREE.Mesh(duvetGeo(w + 0.10, 0.065, 0.44, 0.010), m.throw);
+    thr.position.set(0, 0.595, D / 2 - 0.32); thr.castShadow = thr.receiveShadow = true; g.add(thr);
+    for (const sx of [-1, 1]) rbx(g, 0.04, 0.22, 0.42, m.throw, sx * (w / 2 + 0.048), 0.38, D / 2 - 0.32, 0.018);
+
+    // bantal tidur empuk + bantal aksen tersandar natural
+    const n = w >= 1.4 ? 2 : 1, pw = (w - 0.14) / n - 0.04;
+    for (let i = 0; i < n; i++) {
       const px = -((n - 1) / 2) * (pw + 0.05) + i * (pw + 0.05);
-      const pil = new THREE.Mesh(puff(pw, 0.14, 0.44, 0.5), m.sheet);
-      pil.position.set(px, 0.62, -D / 2 + 0.08 + 0.3); pil.rotation.x = -0.25;
+      const pil = new THREE.Mesh(puff(pw, 0.15, 0.44, 0.55), m.sheet);
+      pil.position.set(px, 0.60, -D / 2 + 0.08 + 0.28); pil.rotation.x = -0.32;
       pil.castShadow = pil.receiveShadow = true; g.add(pil);
     }
-    if (n === 2) { const c = new THREE.Mesh(puff(0.42, 0.4, 0.12, 0.4), m.throw); c.position.set(0.12, 0.74, -D / 2 + 0.5); c.rotation.set(-0.4, 0.12, 0.05); c.castShadow = true; g.add(c); }
-    bx(g, W, 1.08, 0.08, m.head, 0, 0, -D / 2 + 0.04);                 // headboard berlapis kain
-    const k = Math.max(2, Math.round(W / 0.4));
-    for (let i = 1; i < k; i++) bx(g, 0.012, 0.62, 0.006, m.walnut, -W / 2 + i * W / k, 0.4, -D / 2 + 0.081); // alur jahitan
-    bx(g, W + 0.02, 0.03, 0.1, m.walnut, 0, 1.08, -D / 2 + 0.05);
+    if (n === 2) {
+      const c1 = new THREE.Mesh(puff(0.40, 0.36, 0.14, 0.52), m.throw);
+      c1.position.set(-0.14, 0.67, -D / 2 + 0.50); c1.rotation.set(-0.38, -0.14, -0.04);
+      c1.castShadow = c1.receiveShadow = true; g.add(c1);
+      const c2 = new THREE.Mesh(puff(0.34, 0.32, 0.13, 0.52), m.cushion);
+      c2.position.set(0.18, 0.65, -D / 2 + 0.52); c2.rotation.set(-0.34, 0.18, 0.05);
+      c2.castShadow = c2.receiveShadow = true; g.add(c2);
+    } else {
+      const c1 = new THREE.Mesh(puff(0.36, 0.32, 0.13, 0.52), m.throw);
+      c1.position.set(0.06, 0.66, -D / 2 + 0.49); c1.rotation.set(-0.36, 0.12, 0.04);
+      c1.castShadow = c1.receiveShadow = true; g.add(c1);
+    }
+    // headboard tufted bergaris vertikal (channel-tufted modern)
+    rbx(g, W + 0.02, 1.08, 0.06, m.walnut, 0, 0, -D / 2 + 0.03, 0.015);
+    const cols = Math.max(4, Math.round(W / 0.24)), cw = (W - 0.06) / cols;
+    for (let i = 0; i < cols; i++) {
+      const cx = -W / 2 + 0.03 + (i + 0.5) * cw;
+      rbx(g, cw - 0.008, 0.72, 0.065, m.head, cx, 0.33, -D / 2 + 0.065, 0.025);
+    }
     return g;
   },
   nakas() {
     const m = MAT(), g = new THREE.Group();
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) bx(g, 0.025, 0.1, 0.025, m.metal, sx * 0.19, 0, sz * 0.16);
-    bx(g, 0.45, 0.42, 0.4, m.oak, 0, 0.1, 0);
-    for (const [y, h] of [[0.125, 0.17], [0.31, 0.17]]) {
-      bx(g, 0.42, h, 0.012, m.white, 0, y, 0.2);
-      bx(g, 0.1, 0.012, 0.02, m.chrome, 0, y + h - 0.04, 0.215);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      const lg = cyl(g, 0.011, 0.016, 0.12, m.walnut, sx * 0.18, 0, sz * 0.15, 10);
+      lg.rotation.z = sx * -0.08;
     }
+    rbx(g, 0.45, 0.40, 0.40, m.oak, 0, 0.115, 0, 0.012);
+    for (const [y, h] of [[0.135, 0.165], [0.315, 0.165]]) {
+      rbx(g, 0.415, h, 0.016, m.white, 0, y, 0.198, 0.005);
+      rbx(g, 0.11, 0.012, 0.02, m.chrome, 0, y + h / 2, 0.214, 0.004);
+    }
+    // buku kecil di atas nakas
+    rbx(g, 0.15, 0.02, 0.21, m.books[2], -0.10, 0.515, 0.03, 0.003, 0.15);
     return g;
   },
   lampuTidur() {
     const m = MAT(), g = new THREE.Group();
-    const b = new THREE.Mesh(new THREE.SphereGeometry(0.085, 18, 12), m.ceramic); b.scale.y = 1.25; b.position.y = 0.1; b.castShadow = true; g.add(b);
-    cyl(g, 0.008, 0.008, 0.1, m.chrome, 0, 0.2);
-    cyl(g, 0.1, 0.14, 0.17, m.shade, 0, 0.27, 0, 24);
-    g.userData.light = { color: '#ffc98e', intensity: 0.9, y: 0.33, z: 0, dist: 2.6 };
+    const pts = [
+      new THREE.Vector2(0.0, 0.0), new THREE.Vector2(0.065, 0.0),
+      new THREE.Vector2(0.088, 0.08), new THREE.Vector2(0.072, 0.17),
+      new THREE.Vector2(0.032, 0.21), new THREE.Vector2(0.0, 0.21),
+    ];
+    const b = new THREE.Mesh(new THREE.LatheGeometry(pts, 24), m.ceramic);
+    b.castShadow = b.receiveShadow = true; g.add(b);
+    cyl(g, 0.008, 0.008, 0.09, m.chrome, 0, 0.20, 0, 12);
+    const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.14, 0.17, 24, 1, true), m.shade);
+    sh.material.side = THREE.DoubleSide;
+    sh.position.y = 0.345; sh.castShadow = true; g.add(sh);
+    g.userData.light = { color: '#ffc98e', intensity: 1.1, y: 0.33, z: 0, dist: 2.8 };
     return g;
   },
   lemari(w, d = 0.6, h = 2.1) {
     const m = MAT(), g = new THREE.Group();
-    bx(g, w - 0.04, 0.07, d - 0.08, m.black, 0, 0, -0.02);              // plint mundur
-    bx(g, w, h - 0.07, d - 0.03, m.oak, 0, 0.07, -0.015);                // badan kayu
+    bx(g, w - 0.04, 0.075, d - 0.08, m.black, 0, 0, -0.02);
+    rbx(g, w, h - 0.075, d - 0.03, m.oak, 0, 0.075, -0.015, 0.01);
     const n = Math.min(4, Math.max(2, Math.round(w / 0.5))), dw = w / n;
     for (let i = 0; i < n; i++) {
       const x = -w / 2 + (i + 0.5) * dw;
-      bx(g, dw - 0.006, h - 0.1, 0.02, m.white, x, 0.085, d / 2 - 0.02);
-      const hx = x + (i % 2 ? -1 : 1) * (dw / 2 - 0.05);
-      bx(g, 0.014, 0.32, 0.025, m.chrome, hx, 0.95, d / 2 + 0.003);
-      if (i === n - 1) bx(g, dw - 0.16, h - 0.5, 0.004, m.mirror, x, 0.3, d / 2 - 0.008); // satu pintu bercermin
+      rbx(g, dw - 0.008, h - 0.105, 0.022, m.white, x, 0.09, d / 2 - 0.02, 0.005);
+      const hx = x + (i % 2 ? -1 : 1) * (dw / 2 - 0.055);
+      rbx(g, 0.014, 0.36, 0.026, m.chrome, hx, 0.94, d / 2 + 0.003, 0.005);
+      if (i === n - 1) bx(g, dw - 0.15, h - 0.48, 0.005, m.mirror, x, 0.30, d / 2 - 0.006);
     }
     return g;
   },
   mejaRias(w) {
     const m = MAT(), g = new THREE.Group(), d = 0.42;
-    bx(g, w, 0.03, d, m.oak, 0, 0.72, 0);
-    bx(g, w - 0.04, 0.12, d - 0.04, m.white, 0, 0.6, -0.01);
-    bx(g, 0.18, 0.012, 0.02, m.chrome, 0, 0.66, d / 2 - 0.02);
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) bx(g, 0.03, 0.6, 0.03, m.walnut, sx * (w / 2 - 0.04), 0, sz * (d / 2 - 0.04));
-    const fr = cyl(g, 0.33, 0.33, 0.025, m.walnut, 0, 0, 0, 40); fr.rotation.x = Math.PI / 2; fr.position.set(0, 1.42, -d / 2 + 0.015);
+    rbx(g, w, 0.03, d, m.oak, 0, 0.72, 0, 0.009);
+    rbx(g, w - 0.04, 0.12, d - 0.04, m.white, 0, 0.60, -0.01, 0.008);
+    rbx(g, 0.18, 0.012, 0.02, m.chrome, 0, 0.66, d / 2 - 0.02, 0.004);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      const lg = cyl(g, 0.012, 0.018, 0.60, m.walnut, sx * (w / 2 - 0.05), 0, sz * (d / 2 - 0.05), 10);
+      lg.rotation.z = sx * -0.04;
+    }
+    const fr = cyl(g, 0.33, 0.33, 0.026, m.walnut, 0, 0, 0, 40); fr.rotation.x = Math.PI / 2; fr.position.set(0, 1.42, -d / 2 + 0.015);
     const mi = cyl(g, 0.305, 0.305, 0.006, m.mirror, 0, 0, 0, 40); mi.rotation.x = Math.PI / 2; mi.position.set(0, 1.42, -d / 2 + 0.03);
-    bx(g, 0.1, 0.12, 0.06, m.ceramic, -w / 2 + 0.15, 0.75, -0.05);      // kotak perhiasan
-    cyl(g, 0.025, 0.025, 0.12, m.ceramic, w / 2 - 0.15, 0.75, -0.06, 12); // botol
+    rbx(g, 0.12, 0.08, 0.08, m.ceramic, -w / 2 + 0.15, 0.75, -0.05, 0.01);
+    cyl(g, 0.022, 0.026, 0.11, m.ceramic, w / 2 - 0.15, 0.75, -0.06, 14);
     return g;
   },
   bangku() {
     const m = MAT(), g = new THREE.Group();
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) bx(g, 0.025, 0.4, 0.025, m.walnut, sx * 0.13, 0, sz * 0.13);
-    const s = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.07, 24), m.throw); s.position.y = 0.43; s.castShadow = true; g.add(s);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      const lg = cyl(g, 0.012, 0.016, 0.40, m.walnut, sx * 0.13, 0, sz * 0.13, 10);
+      lg.rotation.z = sx * -0.08;
+    }
+    const s = new THREE.Mesh(puff(0.40, 0.095, 0.40, 0.45), m.throw);
+    s.position.y = 0.43; s.castShadow = s.receiveShadow = true; g.add(s);
     return g;
   },
   led(w, color = 'ledM') { const m = MAT(), g = new THREE.Group(); bx(g, w, 0.025, 0.012, m[color], 0, 0, 0); g.userData.noCollide = true; return g; },

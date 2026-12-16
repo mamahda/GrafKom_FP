@@ -11,7 +11,7 @@ function M(hex, rough = 0.8, metal = 0) {
 }
 function mesh(geo, mat, x = 0, y = 0, z = 0) {
   const m = new THREE.Mesh(geo, mat);
-  m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true;
+  m.position.set(x, y, z); m.castShadow = false; m.receiveShadow = false;
   return m;
 }
 const cap = (r, l) => new THREE.CapsuleGeometry(r, l, 4, 8);
@@ -285,10 +285,11 @@ export function createKehidupan(scene) {
   const sound = createSound();
   let t = 0, enabled = true;
 
-  function update(dt, { dark = 0, camera, inside = false } = {}) {
+  function update(dt, { dark = 0, camera, inside = false, culled = false } = {}) {
     t += dt;
-    root.visible = enabled;
-    if (!enabled) { sound.update(dark, inside, [], camera); return; }
+    const show = enabled && !culled;
+    root.visible = show;
+    if (!show) { sound.update(dark, inside, [], camera); return; }
     // pejalan kaki: pulang-pergi, sesekali berhenti (malam: lebih jarang yang keluar)
     for (const w of walkers) {
       const active = dark < 0.8 || w === walkers[0];

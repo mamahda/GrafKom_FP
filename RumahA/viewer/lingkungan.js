@@ -61,16 +61,17 @@ export function loadLingkungan({ scene, url, walkables, colliders, onProgress, o
         else if (!NOCOL_RE.test(n)) colliders.push(o);
         if (o.geometry.computeBoundsTree) o.geometry.computeBoundsTree();
       });
-      // PJU: cahaya nyata untuk lampu terdekat rumah (sisanya cukup bercahaya/emisif)
+      // PJU: 3 SpotLight terdekat rumah saja (lebih hemat GPU; sisanya tetap emisif menyala)
       const home = new THREE.Vector3(3.5, 0, 0);
       const pts = api.heads.map(o => ({ o, p: new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3()) }))
         .sort((a, b) => a.p.distanceTo(home) - b.p.distanceTo(home));
-      for (const { o, p } of pts.slice(0, 6)) {
+      for (const { o, p } of pts.slice(0, 3)) {
         const taman = /Taman/.test(o.name);
-        const L = new THREE.SpotLight('#ffe2bd', 0, taman ? 9 : 24, taman ? 1.2 : 1.05, 0.75, 1.6);
+        const L = new THREE.SpotLight('#ffe2bd', 0, taman ? 10 : 26, taman ? 1.2 : 1.08, 0.78, 1.6);
         L.position.copy(p).add(new THREE.Vector3(0, -0.05, 0));
         L.target.position.copy(p).add(new THREE.Vector3(0, -6, 0));
-        L.userData.base = taman ? 10 : 70;
+        L.userData.base = taman ? 12 : 75;
+        L.visible = false;
         scene.add(L, L.target);
         api.spots.push(L);
       }
@@ -78,13 +79,29 @@ export function loadLingkungan({ scene, url, walkables, colliders, onProgress, o
       resolve(api);
     }, onProgress, reject);
   });
+  let culled = false, lastDark = 0;
+  function syncSpots() {
+    const show = !culled && lastDark > 0.04;
+    for (const L of api.spots) {
+      L.visible = show;
+      L.intensity = show ? L.userData.base * lastDark : 0;
+    }
+  }
   // dark: 0 siang .. 1 malam
   api.setNight = (dark) => {
-    for (const L of api.spots) L.intensity = L.userData.base * dark;
+    lastDark = dark;
+    syncSpots();
     const M = api.mats;
     if (M.MAT_Lampu_Jalan_Emisi) M.MAT_Lampu_Jalan_Emisi.emissiveIntensity = 0.15 + 7 * dark;
     if (M.MAT_Lampu_Teras_Emisi) M.MAT_Lampu_Teras_Emisi.emissiveIntensity = 0.1 + 4 * dark;
     if (M.MAT_Kaca_Tetangga_Lampu) M.MAT_Kaca_Tetangga_Lampu.emissiveIntensity = 1.4 * dark;
+  };
+  // Culling instan 0 ms saat masuk rumah di mode first-person
+  api.setCulled = (hide) => {
+    if (culled === hide) return;
+    culled = hide;
+    if (api.root) api.root.visible = !hide;
+    syncSpots();
   };
   api.setSamping = (on) => { for (const o of api.samping) o.visible = on; };
   api.setClip = (planes) => { for (const o of api.samping) o.material.clippingPlanes = planes; };
