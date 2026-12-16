@@ -1,4 +1,7 @@
-Tekstur scan: Poly Haven (CC0 1.0) — asphalt_02, gravel_embedded_concrete, beige_wall_001, grey_roof_01,
+Tekstur scan: Poly Haven (CC0 1.0) - asphalt_02, gravel_embedded_concrete, beige_wall_001, grey_roof_01,
 oak_veneer_01, dark_wood, interior_tiles, patterned_paving_02, leafy_grass. Disalin dari RumahA/textures_pbr.
-Kartu daun, linen, keramik dinding KM: tekstur prosedural tim (RumahA/textures).
-Granit lantai, panel marmer fasad, papan nama gerbang: dibuat di browser (tekstur.js).
+ambientCG (CC0 1.0, https://ambientcg.com), dipilih agar sesuai foto listing public/images/rumah-4:
+  Granit (lantai, garasi) Granite002A; Marmer_Abu (panel fasad) Marble012; Marmer_Carrara (lantai, meja wastafel) Marble019;
+  Marmer_Krem (lantai KM utama) Marble020; Onyx (dinding KM utama) Onyx008; Travertin (pagar & pilar) Travertine003;
+  linen (gorden) Fabric032; keramik_dinding_km Tiles105.
+Kartu daun: tekstur prosedural tim (RumahA/textures). Papan nama gerbang: dibuat di browser (tekstur.js).

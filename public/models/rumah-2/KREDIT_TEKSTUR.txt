@@ -1,0 +1,7 @@
+Pola permukaan tekstur di rumahB_v01.glb diganti dengan scan CC0 ambientCG (https://ambientcg.com, CC0 1.0).
+Warna rata-rata tiap material dipertahankan dari model asli (sudah dicocokkan dengan foto listing).
+  Batu kapur 00-05, Batu teras krem, Batu teras kuning kecokelatan, Batu pahat (normal): Concrete012
+  Keramik lantai: Marble015
+  Furnitur kayu cokelat: Wood066
+  Katun putih kasur: Fabric032
+Catatan: RumahB/build_rumahB.py masih membuat tekstur noise prosedural; jalankan ulang script akan menimpa GLB ini.

@@ -1,6 +1,8 @@
 // Tekstur & material Rumah 4 (basis Rumah 3 + travertin, marmer Carrara, onyx, emas, perunggu, kristal)
 // - tekstur scan CC0 (Poly Haven, disalin dari RumahA/textures_pbr) dimuat dari ./textures
-// - granit lantai, panel marmer fasad, dan papan nama gerbang dibuat di canvas (prosedural)
+// - granit, marmer (abu, Carrara, krem), onyx, dan travertin: scan CC0 ambientCG di ./textures, dipilih
+//   agar sesuai foto listing (Granite002A, Marble012, Marble019, Marble020, Onyx008, Travertine003)
+// - papan nama gerbang dibuat di canvas karena berisi teks
 // UV semua geometri dalam METER (lihat worldUV di rumah.js), jadi repeat = 1 / ukuran fisik tekstur.
 import * as THREE from 'three';
 
@@ -37,127 +39,7 @@ function canvasTex(w, h, draw, srgb = true) {
   if (srgb) t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
-function rng(seed) { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
 
-// granit 60x60 (canvas = 2x2 ubin = 1,2 m): bintik halus krem-abu, nat tipis
-function granit(base = [222, 216, 205]) {
-  const r = rng(7);
-  const draw = (g, w, h) => {
-    const img = g.createImageData(w, h), d = img.data;
-    for (let i = 0; i < w * h; i++) {
-      const n = r(), k = n < 0.03 ? -60 : n < 0.12 ? -22 : n > 0.97 ? 18 : (r() - 0.5) * 10;
-      d[i * 4] = base[0] + k; d[i * 4 + 1] = base[1] + k; d[i * 4 + 2] = base[2] + k * 1.1; d[i * 4 + 3] = 255;
-    }
-    g.putImageData(img, 0, 0);
-    // awan warna lembut supaya tiap ubin sedikit beda
-    for (let i = 0; i < 40; i++) {
-      g.fillStyle = `rgba(${r() < 0.5 ? '150,140,128' : '250,246,238'},0.05)`;
-      g.beginPath(); g.arc(r() * w, r() * h, 20 + r() * 60, 0, 7); g.fill();
-    }
-    g.fillStyle = 'rgba(120,112,100,0.9)';
-    for (const p of [0, w / 2]) { g.fillRect(p, 0, 2, h); g.fillRect(0, p, w, 2); }
-  };
-  const map = canvasTex(512, 512, draw);
-  const rough = canvasTex(256, 256, (g, w, h) => {
-    g.fillStyle = '#2e2e2e'; g.fillRect(0, 0, w, h);            // mengilap
-    g.fillStyle = '#b0b0b0'; for (const p of [0, w / 2]) { g.fillRect(p, 0, 2, h); g.fillRect(0, p, w, 2); }
-  }, false);
-  const normal = canvasTex(256, 256, (g, w, h) => {
-    g.fillStyle = 'rgb(128,128,255)'; g.fillRect(0, 0, w, h);
-    for (const p of [0, w / 2]) {                                    // nat cekung
-      g.fillStyle = 'rgb(100,128,240)'; g.fillRect(p, 0, 1, h); g.fillStyle = 'rgb(156,128,240)'; g.fillRect(p + 1, 0, 1, h);
-      g.fillStyle = 'rgb(128,156,240)'; g.fillRect(0, p, w, 1); g.fillStyle = 'rgb(128,100,240)'; g.fillRect(0, p + 1, w, 1);
-    }
-  }, false);
-  return { map, rough, normal, period: 1.2 };
-}
-
-// panel marmer abu 60x120 di fasad lantai 1 (canvas = 1,2 x 2,4 m = 2 x 2 panel)
-function marmer() {
-  const r = rng(31);
-  const map = canvasTex(512, 1024, (g, w, h) => {
-    g.fillStyle = '#c9c9c6'; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(${r() < 0.5 ? '235,235,232' : '160,160,158'},0.08)`; g.beginPath(); g.arc(r() * w, r() * h, 30 + r() * 120, 0, 7); g.fill(); }
-    // urat diagonal
-    for (let i = 0; i < 26; i++) {
-      g.strokeStyle = `rgba(${90 + r() * 50},${90 + r() * 50},${95 + r() * 50},${0.25 + r() * 0.45})`;
-      g.lineWidth = 0.6 + r() * 2.4;
-      let x = r() * w * 1.4 - w * 0.2, y = -20;
-      g.beginPath(); g.moveTo(x, y);
-      while (y < h + 20) { x += (r() - 0.35) * 26; y += 14 + r() * 26; g.lineTo(x, y); }
-      g.stroke();
-    }
-    g.fillStyle = 'rgba(110,110,108,0.85)';
-    g.fillRect(0, 0, w, 2); g.fillRect(0, h / 2, w, 2); g.fillRect(0, 0, 2, h); g.fillRect(w / 2, 0, 2, h);
-  });
-  map.repeat.set(1 / 1.2, 1 / 2.4);
-  return map;
-}
-
-
-// travertin krem 60x30 (fasad pagar depan & pilar): blok bersusun, urat horizontal, lubang pori kecil (canvas = 1,2 x 1,2 m)
-function travertin() {
-  const r = rng(17);
-  const map = canvasTex(512, 512, (g, w, h) => {
-    g.fillStyle = '#d8c39b'; g.fillRect(0, 0, w, h);
-    const bw = w / 2, bh = h / 4;
-    for (let row = 0; row < 4; row++) for (let c = -1; c < 3; c++) {
-      const x = c * bw + (row % 2 ? bw / 2 : 0), y = row * bh;
-      const k = 0.88 + r() * 0.24;
-      g.fillStyle = `rgb(${216 * k | 0},${195 * k | 0},${155 * k | 0})`; g.fillRect(x + 1, y + 1, bw - 2, bh - 2);
-      for (let i = 0; i < 7; i++) {   // urat horizontal bergelombang
-        g.strokeStyle = `rgba(${150 + r() * 40},${120 + r() * 30},${80 + r() * 30},${0.15 + r() * 0.3})`; g.lineWidth = 0.6 + r() * 2.2;
-        const yy = y + 4 + r() * (bh - 8); g.beginPath(); g.moveTo(x, yy);
-        for (let xx = x; xx < x + bw; xx += 14) g.lineTo(xx, yy + (r() - 0.5) * 5);
-        g.stroke();
-      }
-      for (let i = 0; i < 30; i++) { g.fillStyle = `rgba(110,85,55,${0.2 + r() * 0.3})`; g.beginPath(); g.ellipse(x + r() * bw, y + r() * bh, 1 + r() * 2.5, 0.6 + r(), 0, 0, 7); g.fill(); }
-    }
-    g.fillStyle = 'rgba(90,72,50,0.9)';
-    for (let row = 0; row <= 4; row++) g.fillRect(0, row * bh - 1, w, 2);
-    for (let row = 0; row < 4; row++) for (let c = -1; c < 3; c++) g.fillRect(c * bw + (row % 2 ? bw / 2 : 0) - 1, row * bh, 2, bh);
-  });
-  map.repeat.set(1 / 1.2, 1 / 1.2);
-  return map;
-}
-// marmer lantai 120x120 (canvas = 1 ubin 1,2 m): dasar putih, urat abu bercabang (Carrara)
-function marmerLantai(base = [240, 239, 236], vein = [120, 122, 128], seed = 5, nvein = 9) {
-  const r = rng(seed);
-  const draw = (g, w, h) => {
-    g.fillStyle = `rgb(${base})`; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(${r() < 0.5 ? '255,255,255' : '190,192,196'},0.06)`; g.beginPath(); g.arc(r() * w, r() * h, 30 + r() * 110, 0, 7); g.fill(); }
-    const branch = (x, y, a, len, wd, depth) => {
-      g.strokeStyle = `rgba(${vein},${0.25 + r() * 0.45})`; g.lineWidth = wd; g.beginPath(); g.moveTo(x, y);
-      let px = x, py = y;
-      for (let s = 0; s < len; s += 10) { a += (r() - 0.5) * 0.55; px += Math.cos(a) * 10; py += Math.sin(a) * 10; g.lineTo(px, py); if (depth < 2 && r() < 0.06) branch(px, py, a + (r() - 0.5) * 1.6, len * 0.4, wd * 0.5, depth + 1); }
-      g.stroke();
-    };
-    for (let i = 0; i < nvein; i++) branch(r() * w, r() < 0.5 ? -10 : h * r(), Math.PI / 2 + (r() - 0.5) * 1.1, 360 + r() * 300, 0.8 + r() * 2.6, 0);
-    g.fillStyle = 'rgba(150,150,150,0.55)'; g.fillRect(0, 0, w, 2); g.fillRect(0, 0, 2, h);   // nat tipis
-  };
-  const map = canvasTex(1024, 1024, draw);
-  const rough = canvasTex(64, 64, (g, w, h) => { g.fillStyle = '#262626'; g.fillRect(0, 0, w, h); }, false);   // sangat mengilap
-  return { map, rough, period: 1.2 };
-}
-// onyx abu-cokelat berurat vertikal (panel dinding KM utama; canvas = 1,2 x 2,4 m)
-function onyx() {
-  const r = rng(53);
-  const map = canvasTex(512, 1024, (g, w, h) => {
-    const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, '#6f6a60'); gr.addColorStop(0.5, '#8a8478'); gr.addColorStop(1, '#5d5950');
-    g.fillStyle = gr; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 90; i++) {   // pita vertikal cokelat/abu/krem
-      const x = r() * w, wd = 3 + r() * 26, tone = r();
-      g.fillStyle = tone < 0.4 ? `rgba(40,36,30,${0.1 + r() * 0.3})` : tone < 0.75 ? `rgba(200,188,160,${0.08 + r() * 0.22})` : `rgba(120,100,70,${0.1 + r() * 0.25})`;
-      g.beginPath(); g.moveTo(x, 0);
-      for (let y = 0; y <= h; y += 40) g.lineTo(x + Math.sin(y * 0.01 + i) * 14 + (r() - 0.5) * 6, y);
-      for (let y = h; y >= 0; y -= 40) g.lineTo(x + wd + Math.sin(y * 0.01 + i) * 14 + (r() - 0.5) * 6, y);
-      g.fill();
-    }
-    g.fillStyle = 'rgba(30,26,20,0.8)'; g.fillRect(0, h / 2 - 1, w, 2); g.fillRect(w / 2 - 1, 0, 2, h);   // nat panel
-  });
-  map.repeat.set(1 / 1.2, 1 / 2.4);
-  return map;
-}
 // relief ukir pada pilar gerbang (motif daun) dipakai textTex dengan glyph; tidak perlu fungsi khusus
 
 // papan nama / teks (gerbang, nomor rumah)
@@ -188,7 +70,7 @@ export function createMaterials() {
   std('Putih', { color: '#f3f2ee', roughness: 0.85, ...plester() });
   std('Charcoal', { color: '#3d3e40', roughness: 0.8, ...plester() });
   std('Kayu_Fasad', { color: '#f4b08a', roughness: 1, ...scan('Kayu_Louver', 1.8, Math.PI / 2) });
-  std('Marmer', { color: '#ffffff', roughness: 0.35, map: marmer() });
+  std('Marmer', { color: '#ffffff', roughness: 1, ...scan('Marmer_Abu', 1.2) });
   std('Alu_Hitam', { color: '#1d1e20', roughness: 0.38, metalness: 0.55 });
   std('Besi_Pagar', { color: '#2a2b2d', roughness: 0.55, metalness: 0.4 });
   M.Kaca = new THREE.MeshPhysicalMaterial({ name: 'MAT_Kaca', color: '#a7b9c0', roughness: 0.04, metalness: 0.1, transparent: true, opacity: 0.3, envMapIntensity: 1.4 });
@@ -202,19 +84,16 @@ export function createMaterials() {
 
 
   // ---- khas Rumah 4
-  std('Travertine', { color: '#ffffff', roughness: 0.75, map: travertin() });
-  const ml = marmerLantai();
-  std('Lantai_Marmer', { color: '#ffffff', map: scaled(ml.map, ml.period), roughnessMap: scaled(ml.rough, ml.period), roughness: 1, metalness: 0 });
-  M.Lantai_Marmer.userData.periode = ml.period;
-  const mg = granit([214, 196, 168]);   // keramik garasi krem 60x60
-  std('Lantai_Garasi', { color: '#ffffff', map: scaled(mg.map, mg.period), roughnessMap: scaled(mg.rough, mg.period), normalMap: scaled(mg.normal, mg.period), roughness: 1 });
-  M.Lantai_Garasi.userData.periode = mg.period;
-  const mo = marmerLantai([196, 180, 158], [90, 80, 66], 12, 6);   // lantai KM utama: marmer beige berurat cokelat
-  std('Lantai_Onyx', { color: '#ffffff', map: scaled(mo.map, mo.period), roughnessMap: scaled(mo.rough, mo.period), roughness: 1 });
-  M.Lantai_Onyx.userData.periode = mo.period;
-  std('Dinding_Onyx', { color: '#ffffff', roughness: 0.15, metalness: 0.05, map: onyx() });
+  std('Travertine', { color: '#ffffff', roughness: 1, ...scan('Travertin', 1.2) });
+  std('Lantai_Marmer', { color: '#ffffff', roughness: 1, metalness: 0, ...scan('Marmer_Carrara', 1.2) });   // marmer putih berurat abu (foto)
+  M.Lantai_Marmer.userData.periode = 1.2;
+  std('Lantai_Garasi', { color: '#ffffff', roughness: 1, ...scan('Granit', 1.2) });   // lantai garasi granit
+  M.Lantai_Garasi.userData.periode = 1.2;
+  std('Lantai_Onyx', { color: '#ffffff', roughness: 1, ...scan('Marmer_Krem', 1.2) });   // lantai KM utama: marmer krem berurat cokelat (foto)
+  M.Lantai_Onyx.userData.periode = 1.2;
+  std('Dinding_Onyx', { color: '#ffffff', roughness: 1, metalness: 0.05, ...scan('Onyx', 1.2, Math.PI / 6) });   // pita urat dibuat tegak seperti foto
   std('Dinding_Garasi', { color: '#e8e4da', roughness: 0.95, ...plester() });
-  std('Marmer_Carrara', { color: '#ffffff', roughness: 0.12, map: scaled(marmerLantai([244, 244, 242], [110, 112, 118], 88, 5).map, 0.6) });
+  std('Marmer_Carrara', { color: '#ffffff', roughness: 1, ...scan('Marmer_Carrara', 0.6) });
   std('Emas', { color: '#c9a24a', roughness: 0.28, metalness: 1 });
   std('Plafon_Emas', { color: '#f1e7cc', roughness: 0.9, emissive: '#c99b45', emissiveIntensity: 0.05 });
   std('Cermin_Perunggu', { color: '#7b6a58', roughness: 0.06, metalness: 1 });
@@ -227,9 +106,8 @@ export function createMaterials() {
   // dalam rumah
   std('Dinding_Dalam', { color: '#F6F5F1', roughness: 0.95, ...plester() });
   std('Plafon', { color: '#fbfaf7', roughness: 0.95, ...plester(3) });
-  const gr = granit();
-  std('Lantai_Granit', { color: '#ffffff', map: scaled(gr.map, gr.period), roughnessMap: scaled(gr.rough, gr.period), normalMap: scaled(gr.normal, gr.period), roughness: 1 });
-  M.Lantai_Granit.userData.periode = gr.period;
+  std('Lantai_Granit', { color: '#ffffff', roughness: 1, ...scan('Granit', 1.2) });
+  M.Lantai_Granit.userData.periode = 1.2;
   std('Keramik_Abu', { color: '#ffffff', roughness: 1, ...scan('Keramik20_Abu', 1.8) });
   M.Keramik_Abu.userData.periode = 1.8;
   const km = { map: scaled(load('keramik_dinding_km_albedo.jpg', true), 0.6), normalMap: scaled(load('keramik_dinding_km_normal.jpg'), 0.6), roughnessMap: scaled(load('keramik_dinding_km_rough.jpg'), 0.6) };

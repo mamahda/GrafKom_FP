@@ -1,6 +1,7 @@
 // Tekstur & material Rumah 3
 // - tekstur scan CC0 (Poly Haven, disalin dari RumahA/textures_pbr) dimuat dari ./textures
-// - granit lantai, panel marmer fasad, dan papan nama gerbang dibuat di canvas (prosedural)
+// - granit lantai dan panel marmer fasad: scan CC0 ambientCG (Granite002A, Marble012) di ./textures
+// - papan nama gerbang dibuat di canvas karena berisi teks
 // UV semua geometri dalam METER (lihat worldUV di rumah.js), jadi repeat = 1 / ukuran fisik tekstur.
 import * as THREE from "three";
 
@@ -47,113 +48,6 @@ function canvasTex(w, h, draw, srgb = true) {
   t.anisotropy = 8;
   if (srgb) t.colorSpace = THREE.SRGBColorSpace;
   return t;
-}
-function rng(seed) {
-  let s = seed;
-  return () => (s = (s * 16807) % 2147483647) / 2147483647;
-}
-
-// granit 60x60 (canvas = 2x2 ubin = 1,2 m): bintik halus krem-abu, nat tipis
-function granit(base = [222, 216, 205]) {
-  const r = rng(7);
-  const draw = (g, w, h) => {
-    const img = g.createImageData(w, h),
-      d = img.data;
-    for (let i = 0; i < w * h; i++) {
-      const n = r(),
-        k = n < 0.03 ? -60 : n < 0.12 ? -22 : n > 0.97 ? 18 : (r() - 0.5) * 10;
-      d[i * 4] = base[0] + k;
-      d[i * 4 + 1] = base[1] + k;
-      d[i * 4 + 2] = base[2] + k * 1.1;
-      d[i * 4 + 3] = 255;
-    }
-    g.putImageData(img, 0, 0);
-    // awan warna lembut supaya tiap ubin sedikit beda
-    for (let i = 0; i < 40; i++) {
-      g.fillStyle = `rgba(${r() < 0.5 ? "150,140,128" : "250,246,238"},0.05)`;
-      g.beginPath();
-      g.arc(r() * w, r() * h, 20 + r() * 60, 0, 7);
-      g.fill();
-    }
-    g.fillStyle = "rgba(120,112,100,0.9)";
-    for (const p of [0, w / 2]) {
-      g.fillRect(p, 0, 2, h);
-      g.fillRect(0, p, w, 2);
-    }
-  };
-  const map = canvasTex(512, 512, draw);
-  const rough = canvasTex(
-    256,
-    256,
-    (g, w, h) => {
-      g.fillStyle = "#2e2e2e";
-      g.fillRect(0, 0, w, h); // mengilap
-      g.fillStyle = "#b0b0b0";
-      for (const p of [0, w / 2]) {
-        g.fillRect(p, 0, 2, h);
-        g.fillRect(0, p, w, 2);
-      }
-    },
-    false,
-  );
-  const normal = canvasTex(
-    256,
-    256,
-    (g, w, h) => {
-      g.fillStyle = "rgb(128,128,255)";
-      g.fillRect(0, 0, w, h);
-      for (const p of [0, w / 2]) {
-        // nat cekung
-        g.fillStyle = "rgb(100,128,240)";
-        g.fillRect(p, 0, 1, h);
-        g.fillStyle = "rgb(156,128,240)";
-        g.fillRect(p + 1, 0, 1, h);
-        g.fillStyle = "rgb(128,156,240)";
-        g.fillRect(0, p, w, 1);
-        g.fillStyle = "rgb(128,100,240)";
-        g.fillRect(0, p + 1, w, 1);
-      }
-    },
-    false,
-  );
-  return { map, rough, normal, period: 1.2 };
-}
-
-// panel marmer abu 60x120 di fasad lantai 1 (canvas = 1,2 x 2,4 m = 2 x 2 panel)
-function marmer() {
-  const r = rng(31);
-  const map = canvasTex(512, 1024, (g, w, h) => {
-    g.fillStyle = "#c9c9c6";
-    g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 60; i++) {
-      g.fillStyle = `rgba(${r() < 0.5 ? "235,235,232" : "160,160,158"},0.08)`;
-      g.beginPath();
-      g.arc(r() * w, r() * h, 30 + r() * 120, 0, 7);
-      g.fill();
-    }
-    // urat diagonal
-    for (let i = 0; i < 26; i++) {
-      g.strokeStyle = `rgba(${90 + r() * 50},${90 + r() * 50},${95 + r() * 50},${0.25 + r() * 0.45})`;
-      g.lineWidth = 0.6 + r() * 2.4;
-      let x = r() * w * 1.4 - w * 0.2,
-        y = -20;
-      g.beginPath();
-      g.moveTo(x, y);
-      while (y < h + 20) {
-        x += (r() - 0.35) * 26;
-        y += 14 + r() * 26;
-        g.lineTo(x, y);
-      }
-      g.stroke();
-    }
-    g.fillStyle = "rgba(110,110,108,0.85)";
-    g.fillRect(0, 0, w, 2);
-    g.fillRect(0, h / 2, w, 2);
-    g.fillRect(0, 0, 2, h);
-    g.fillRect(w / 2, 0, 2, h);
-  });
-  map.repeat.set(1 / 1.2, 1 / 2.4);
-  return map;
 }
 
 // papan nama / teks (gerbang, nomor rumah)
@@ -209,7 +103,7 @@ export function createMaterials() {
     roughness: 1,
     ...scan("Kayu_Louver", 1.8, Math.PI / 2),
   });
-  std("Marmer", { color: "#ffffff", roughness: 0.35, map: marmer() });
+  std("Marmer", { color: "#ffffff", roughness: 1, ...scan("Marmer_Abu", 1.2) });
   std("Alu_Hitam", { color: "#1d1e20", roughness: 0.38, metalness: 0.55 });
   std("Besi_Pagar", { color: "#2a2b2d", roughness: 0.55, metalness: 0.4 });
   M.Kaca = new THREE.MeshPhysicalMaterial({
@@ -242,15 +136,12 @@ export function createMaterials() {
   // dalam rumah
   std("Dinding_Dalam", { color: "#F6F5F1", roughness: 0.95, ...plester() });
   std("Plafon", { color: "#fbfaf7", roughness: 0.95, ...plester(3) });
-  const gr = granit();
   std("Lantai_Granit", {
     color: "#ffffff",
-    map: scaled(gr.map, gr.period),
-    roughnessMap: scaled(gr.rough, gr.period),
-    normalMap: scaled(gr.normal, gr.period),
     roughness: 1,
+    ...scan("Granit", 1.2),
   });
-  M.Lantai_Granit.userData.periode = gr.period;
+  M.Lantai_Granit.userData.periode = 1.2;
   std("Keramik_Abu", {
     color: "#ffffff",
     roughness: 1,

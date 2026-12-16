@@ -176,9 +176,9 @@ Masukan dosen: tekstur tidak realistis. Perbaikannya ada di tiga lapis:
 | `Paving_Carport` | Poly Haven: patterned_paving_02 | 1.8 m | – | – |
 | `Plafon` | Poly Haven: beige_wall_001 | 3.0 m | – | detail netral |
 | `Rumput` | Poly Haven: leafy_grass | 2.5 m | – | – |
-| `Keramik40_Putih` (lantai, teras) | ambientCG: Tiles002 | 0.8 m (2×2 ubin) | – | potongan 2×2 ubin |
+| `Keramik40_Putih` (lantai, teras) | ambientCG: Tiles105 (2K) | 0.8 m (2×2 ubin) | – | putih mengilap seperti foto mitra |
 | `Keramik_Dinding_KM` (dinding KM, backsplash) | ambientCG: Tiles105 | 0.5 m (2×2 ubin) | – | potongan 2×2 ubin |
-| `Linen` (gorden, jok kursi) | ambientCG: Fabric032 | 0.2–0.25 m | – | faktor warna material dikoreksi |
+| `Linen` (gorden, jok kursi) | ambientCG: Fabric032 | 0.2–0.25 m | – | gorden hijau toska tua seperti foto; warna jok dikoreksi |
 
    Dinding memakai `beige_wall_001` sebagai **peta detail netral** (tanpa warna): tekstur plester
    tetap terlihat, tapi warna cat diatur dari material, jadi fitur ganti warna dinding tetap jalan.
