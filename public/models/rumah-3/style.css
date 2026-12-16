@@ -1,0 +1,706 @@
+/* VOICE: arsitek yang tenang & presisi — alat uji model untuk tim
+   IDEA: lembar monograf arsitek: satu gambar besar yang hidup, catatan teknis di bawahnya
+   PICTURE: model 3D Rumah 3 itu sendiri: diputar, dibuka seperti rumah boneka, atau dijelajahi berjalan kaki
+   COLOUR and TYPE: mengikuti aplikasi Victoria Property: navy, merah victoria untuk yang terpilih, krem; Plus Jakarta Sans
+   LAYOUT: judul kecil, kanvas besar dengan pilihan mode di atasnya, panel kontrol yang turun jadi satu kolom di ponsel */
+:root {
+  color-scheme: light;
+  --bg: hsl(60 20% 99%);
+  --ink: hsl(207 23% 28%);
+  --mut: hsl(207 10% 45%);
+  --con: hsl(210 25% 97%);
+  --line: hsl(0 0% 85%);
+  --acc: hsl(0 70% 37%);
+  --accink: #fff;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font:
+    16px/1.55 "Plus Jakarta Sans",
+    system-ui,
+    sans-serif;
+  overflow-x: clip;
+}
+header {
+  padding: 18px max(4vw, 16px) 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 24px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+h1 {
+  font-size: clamp(24px, 3.2vw, 34px);
+  line-height: 1.05;
+  margin: 0;
+  font-weight: 500;
+  text-wrap: balance;
+}
+.spec {
+  color: var(--mut);
+  font-size: 14px;
+}
+.modes {
+  display: flex;
+  margin: 0 max(4vw, 16px);
+  border: 1px solid var(--ink);
+  border-bottom: 0;
+}
+.modes button {
+  flex: 1;
+  font:
+    500 15px/1 "Plus Jakarta Sans",
+    sans-serif;
+  min-height: 46px;
+  border: 0;
+  border-right: 1px solid var(--ink);
+  background: var(--bg);
+  color: var(--ink);
+  cursor: pointer;
+}
+.modes button:last-child {
+  border-right: 0;
+}
+.modes button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--bg);
+}
+.stage {
+  position: relative;
+  height: min(68vh, 720px);
+  min-height: 380px;
+  background: var(--con);
+  margin: 0 max(4vw, 16px);
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+}
+#load {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+  color: var(--mut);
+}
+#tags {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.tag {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  border: 0;
+  background: var(--ink);
+  color: #fff;
+  border-radius: 999px;
+  font:
+    500 13px/1 "Plus Jakarta Sans",
+    sans-serif;
+  padding: 7px 9px;
+  min-width: 26px;
+  min-height: 26px;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 1px 4px #0005;
+}
+.tag span {
+  display: none;
+}
+.tag:hover span,
+.tag.on span {
+  display: inline;
+}
+.tag.on {
+  background: var(--acc);
+  color: var(--accink);
+}
+.tag::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  vertical-align: middle;
+}
+.tag:hover::before,
+.tag.on::before {
+  margin-right: 6px;
+}
+#hint {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  max-width: calc(100% - 24px);
+  background: #111d;
+  color: #fff;
+  font-size: 13px;
+  padding: 7px 10px;
+  pointer-events: none;
+  display: none;
+}
+#joy {
+  position: absolute;
+  left: 18px;
+  bottom: 18px;
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background: #1118;
+  border: 2px solid #fff8;
+  display: none;
+  touch-action: none;
+}
+#knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 50px;
+  height: 50px;
+  margin: -25px 0 0 -25px;
+  border-radius: 50%;
+  background: #fffd;
+}
+#cross {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  margin: -3px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 1.5px #0008;
+  display: none;
+  pointer-events: none;
+}
+.panel {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+  gap: 0;
+  margin: 0 max(4vw, 16px);
+  border-top: 1px solid var(--line);
+}
+.panel section {
+  padding: 16px 18px 18px 0;
+  border-bottom: 1px solid var(--line);
+}
+h2 {
+  font-size: 13px;
+  font-weight: 700;
+  margin: 0 0 10px;
+  color: var(--mut);
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+button.b {
+  font:
+    500 14px/1 "Plus Jakarta Sans",
+    sans-serif;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+button.b:hover {
+  border-color: var(--ink);
+}
+button.b[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--bg);
+  border-color: var(--ink);
+}
+#floors button.b[aria-pressed="true"],
+button.go {
+  background: var(--acc);
+  color: var(--accink);
+  border-color: var(--acc);
+}
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.sw {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  cursor: pointer;
+  padding: 0;
+}
+.sw[aria-pressed="true"] {
+  outline: 3px solid var(--acc);
+  outline-offset: 2px;
+}
+input[type="range"] {
+  width: 100%;
+  accent-color: var(--acc);
+  height: 40px;
+}
+.big {
+  font-size: 32px;
+  font-weight: 500;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+#info h3 {
+  margin: 0 0 4px;
+  font-size: 20px;
+  font-weight: 500;
+}
+#info p {
+  margin: 4px 0 10px;
+  color: var(--mut);
+  font-size: 15px;
+}
+#report {
+  margin-top: 10px;
+  font-size: 14px;
+}
+#report ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}
+#report li {
+  margin: 3px 0;
+}
+#report .ok {
+  color: var(--ink);
+}
+#report .why {
+  color: var(--mut);
+}
+#report .skip {
+  color: #b3261e;
+}
+.note {
+  margin: 14px max(4vw, 16px) 28px;
+  color: var(--mut);
+  font-size: 13px;
+  max-width: 70ch;
+}
+.dis {
+  opacity: 0.45;
+  pointer-events: none;
+}
+@media (max-width: 600px) {
+  .stage {
+    height: 58vh;
+    margin: 0;
+  }
+  .modes {
+    margin: 0;
+    border-inline: 0;
+  }
+  .panel,
+  .note {
+    margin-inline: 16px;
+  }
+  header {
+    padding-inline: 16px;
+  }
+  .tag {
+    padding: 5px 7px;
+    min-width: 20px;
+    min-height: 20px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
+/* Layout: kanvas penuh layar, panel kontrol melayang di kanan dan bisa dilipat lewat tab setengah lingkaran */
+body {
+  height: 100dvh;
+  overflow: hidden;
+}
+.stage {
+  position: fixed;
+  inset: 0;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+}
+#dock {
+  position: fixed;
+  top: 16px;
+  bottom: 16px;
+  right: 16px;
+  width: min(380px, calc(100% - 56px));
+  transition: transform 0.3s ease;
+  z-index: 2;
+}
+#dock.shut {
+  transform: translateX(calc(100% + 16px));
+}
+.side {
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--bg);
+  border: 1px solid var(--ink);
+  border-radius: 12px;
+  box-shadow: 0 6px 24px #0003;
+}
+#back {
+  position: fixed;
+  left: 16px;
+  top: 16px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 18px 0 14px;
+  background: var(--bg);
+  color: var(--ink);
+  border-radius: 22px;
+  box-shadow: 0 8px 32px #0002;
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 14px;
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+}
+#back:hover {
+  background: var(--ink);
+  color: var(--bg);
+}
+#back span {
+  font-size: 20px;
+  line-height: 1;
+}
+#hint {
+  top: 72px !important;
+  left: 16px !important;
+}
+#lsel {
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+  display: none;
+  gap: 3px;
+  padding: 3px;
+  background: var(--bg);
+  border-radius: 22px;
+  box-shadow: 0 8px 32px #0002;
+}
+#lsel button {
+  border: 0;
+  border-radius: 19px;
+  min-height: 38px;
+  padding: 0 16px;
+  background: transparent;
+  color: var(--mut);
+  font:
+    600 14px/1 "Plus Jakarta Sans",
+    sans-serif;
+  cursor: pointer;
+}
+#lsel button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--bg);
+}
+@media (max-width: 600px) {
+  #lsel {
+    top: 68px;
+  }
+}
+/* Panel kanan (rail): info properti di atas, kontrol tur di bawah; satu tombol utama, sisanya tenang */
+.side {
+  border: 0;
+  border-radius: 14px;
+  box-shadow: 0 8px 32px #0002;
+}
+.head {
+  padding: 22px 22px 20px;
+  display: block;
+}
+.head h1 {
+  font-size: 20px;
+  line-height: 1.3;
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+}
+.loc {
+  margin: 6px 0 0;
+  color: var(--mut);
+  font-size: 14px;
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+.loc svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--acc);
+}
+.price {
+  margin: 14px 0 16px;
+  font-size: 24px;
+  line-height: 1;
+  font-weight: 700;
+  color: var(--acc);
+  font-variant-numeric: tabular-nums;
+}
+.facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px 16px;
+  margin: 0 0 18px;
+  padding: 14px 16px;
+  background: var(--con);
+  border-radius: 10px;
+}
+.facts dt {
+  font-size: 12px;
+  color: var(--mut);
+  line-height: 1.3;
+}
+.facts dd {
+  margin: 2px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  background: var(--acc);
+  color: #fff;
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 15px;
+  border-radius: 10px;
+  transition: filter 0.15s;
+}
+.cta:hover {
+  filter: brightness(1.12);
+}
+.tour {
+  border-top: 8px solid var(--con);
+  padding: 18px 22px 22px;
+}
+.tour-h {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink);
+  margin: 0 0 12px;
+}
+.side .modes {
+  margin: 0 0 4px;
+  border: 0;
+  background: var(--con);
+  border-radius: 10px;
+  padding: 3px;
+  gap: 3px;
+}
+.side .modes button {
+  border: 0;
+  border-radius: 8px;
+  min-height: 36px;
+  background: transparent;
+  color: var(--mut);
+  font-weight: 600;
+  font-size: 14px;
+}
+.side .modes button[aria-pressed="true"] {
+  background: var(--bg);
+  color: var(--ink);
+  box-shadow: 0 1px 3px #0002;
+}
+.blk {
+  border-top: 1px solid var(--line);
+  padding: 14px 0 0;
+  margin-top: 14px;
+}
+.blk h3 {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  margin: 0 0 10px;
+}
+.blk h4 {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--mut);
+  margin: 16px 0 8px;
+}
+summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  min-height: 28px;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+summary::after {
+  content: "";
+  margin-left: auto;
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid var(--mut);
+  border-bottom: 2px solid var(--mut);
+  transform: rotate(45deg) translateY(-2px);
+  transition: transform 0.2s;
+}
+details[open] > summary::after {
+  transform: rotate(-135deg) translateY(-2px);
+}
+details[open] > summary {
+  margin-bottom: 10px;
+}
+.jam {
+  font-weight: 500;
+  color: var(--mut);
+  font-variant-numeric: tabular-nums;
+}
+.scale {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--mut);
+  margin-top: -6px;
+}
+.side button.b {
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  border-color: var(--line);
+  background: var(--bg);
+}
+.side button.b:hover {
+  border-color: var(--ink);
+}
+.side button.b[aria-pressed="true"],
+.side #floors button.b[aria-pressed="true"] {
+  background: hsl(207 23% 28% / 0.1);
+  color: var(--ink);
+  border-color: var(--ink);
+  font-weight: 600;
+}
+#walkHere {
+  width: 100%;
+  margin-top: 4px;
+}
+.swlist {
+  display: grid;
+}
+.swr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font:
+    500 14px/1.2 "Plus Jakarta Sans",
+    sans-serif;
+  cursor: pointer;
+  text-align: left;
+}
+.swr::after {
+  content: "";
+  flex: none;
+  width: 34px;
+  height: 20px;
+  border-radius: 10px;
+  background: var(--line)
+    radial-gradient(circle at 10px 10px, #fff 7px, transparent 7.5px);
+  transition:
+    background-color 0.2s,
+    background-position 0.2s;
+  background-position: 0 0;
+  background-repeat: no-repeat;
+}
+.swr[aria-pressed="true"]::after {
+  background-color: var(--ink);
+  background-position: 14px 0;
+}
+.side #info h3 {
+  font-size: 16px;
+  margin: 0 0 2px;
+}
+.side #info p {
+  font-size: 14px;
+  margin: 0 0 10px;
+}
+#tog {
+  position: absolute;
+  left: -26px;
+  top: calc(50% - 26px);
+  width: 26px;
+  height: 52px;
+  border: 0;
+  border-radius: 26px 0 0 26px;
+  background: var(--bg);
+  color: var(--ink);
+  cursor: pointer;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: -6px 0 16px #0002;
+}
+/* chevron digambar dengan border supaya benar-benar di tengah (glyph font punya ruang samping tidak rata) */
+#tog span {
+  width: 8px;
+  height: 8px;
+  border-left: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  font-size: 0;
+  transform: translateX(2px) rotate(45deg);
+  transition: transform 0.3s ease;
+}
+#dock:not(.shut) #tog span {
+  transform: translateX(-1px) rotate(-135deg);
+}

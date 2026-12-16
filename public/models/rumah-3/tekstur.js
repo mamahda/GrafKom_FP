@@ -2,7 +2,7 @@
 // - tekstur scan CC0 (Poly Haven, disalin dari RumahA/textures_pbr) dimuat dari ./textures
 // - granit lantai, panel marmer fasad, dan papan nama gerbang dibuat di canvas (prosedural)
 // UV semua geometri dalam METER (lihat worldUV di rumah.js), jadi repeat = 1 / ukuran fisik tekstur.
-import * as THREE from 'three';
+import * as THREE from "three";
 
 const loader = new THREE.TextureLoader();
 const cache = {};
@@ -11,7 +11,9 @@ const copies = new Map();
 function load(path, srgb) {
   const key = path + srgb;
   if (!cache[key]) {
-    const t = loader.load('textures/' + path, () => copies.get(t)?.forEach(c => (c.needsUpdate = true)));
+    const t = loader.load("textures/" + path, () =>
+      copies.get(t)?.forEach((c) => (c.needsUpdate = true)),
+    );
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.anisotropy = 8;
     if (srgb) t.colorSpace = THREE.SRGBColorSpace;
@@ -22,53 +24,98 @@ function load(path, srgb) {
 // salinan tekstur dengan skala sendiri (gambar tetap dibagi)
 function scaled(t, period, rot = 0) {
   const c = t.clone();
-  if (!t.image) c.version = 0;   // clone() menandai needsUpdate; gambar belum ada -> tunggu onLoad
+  if (!t.image) c.version = 0; // clone() menandai needsUpdate; gambar belum ada -> tunggu onLoad
   c.repeat.set(1 / period, 1 / period);
-  if (rot) { c.center.set(0.5, 0.5); c.rotation = rot; }
+  if (rot) {
+    c.center.set(0.5, 0.5);
+    c.rotation = rot;
+  }
   if (t.image) c.needsUpdate = true;
-  else { if (!copies.has(t)) copies.set(t, []); copies.get(t).push(c); }
+  else {
+    if (!copies.has(t)) copies.set(t, []);
+    copies.get(t).push(c);
+  }
   return c;
 }
 function canvasTex(w, h, draw, srgb = true) {
-  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
-  draw(cv.getContext('2d'), w, h);
+  const cv = document.createElement("canvas");
+  cv.width = w;
+  cv.height = h;
+  draw(cv.getContext("2d"), w, h);
   const t = new THREE.CanvasTexture(cv);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = 8;
   if (srgb) t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
-function rng(seed) { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
+function rng(seed) {
+  let s = seed;
+  return () => (s = (s * 16807) % 2147483647) / 2147483647;
+}
 
 // granit 60x60 (canvas = 2x2 ubin = 1,2 m): bintik halus krem-abu, nat tipis
 function granit(base = [222, 216, 205]) {
   const r = rng(7);
   const draw = (g, w, h) => {
-    const img = g.createImageData(w, h), d = img.data;
+    const img = g.createImageData(w, h),
+      d = img.data;
     for (let i = 0; i < w * h; i++) {
-      const n = r(), k = n < 0.03 ? -60 : n < 0.12 ? -22 : n > 0.97 ? 18 : (r() - 0.5) * 10;
-      d[i * 4] = base[0] + k; d[i * 4 + 1] = base[1] + k; d[i * 4 + 2] = base[2] + k * 1.1; d[i * 4 + 3] = 255;
+      const n = r(),
+        k = n < 0.03 ? -60 : n < 0.12 ? -22 : n > 0.97 ? 18 : (r() - 0.5) * 10;
+      d[i * 4] = base[0] + k;
+      d[i * 4 + 1] = base[1] + k;
+      d[i * 4 + 2] = base[2] + k * 1.1;
+      d[i * 4 + 3] = 255;
     }
     g.putImageData(img, 0, 0);
     // awan warna lembut supaya tiap ubin sedikit beda
     for (let i = 0; i < 40; i++) {
-      g.fillStyle = `rgba(${r() < 0.5 ? '150,140,128' : '250,246,238'},0.05)`;
-      g.beginPath(); g.arc(r() * w, r() * h, 20 + r() * 60, 0, 7); g.fill();
+      g.fillStyle = `rgba(${r() < 0.5 ? "150,140,128" : "250,246,238"},0.05)`;
+      g.beginPath();
+      g.arc(r() * w, r() * h, 20 + r() * 60, 0, 7);
+      g.fill();
     }
-    g.fillStyle = 'rgba(120,112,100,0.9)';
-    for (const p of [0, w / 2]) { g.fillRect(p, 0, 2, h); g.fillRect(0, p, w, 2); }
+    g.fillStyle = "rgba(120,112,100,0.9)";
+    for (const p of [0, w / 2]) {
+      g.fillRect(p, 0, 2, h);
+      g.fillRect(0, p, w, 2);
+    }
   };
   const map = canvasTex(512, 512, draw);
-  const rough = canvasTex(256, 256, (g, w, h) => {
-    g.fillStyle = '#2e2e2e'; g.fillRect(0, 0, w, h);            // mengilap
-    g.fillStyle = '#b0b0b0'; for (const p of [0, w / 2]) { g.fillRect(p, 0, 2, h); g.fillRect(0, p, w, 2); }
-  }, false);
-  const normal = canvasTex(256, 256, (g, w, h) => {
-    g.fillStyle = 'rgb(128,128,255)'; g.fillRect(0, 0, w, h);
-    for (const p of [0, w / 2]) {                                    // nat cekung
-      g.fillStyle = 'rgb(100,128,240)'; g.fillRect(p, 0, 1, h); g.fillStyle = 'rgb(156,128,240)'; g.fillRect(p + 1, 0, 1, h);
-      g.fillStyle = 'rgb(128,156,240)'; g.fillRect(0, p, w, 1); g.fillStyle = 'rgb(128,100,240)'; g.fillRect(0, p + 1, w, 1);
-    }
-  }, false);
+  const rough = canvasTex(
+    256,
+    256,
+    (g, w, h) => {
+      g.fillStyle = "#2e2e2e";
+      g.fillRect(0, 0, w, h); // mengilap
+      g.fillStyle = "#b0b0b0";
+      for (const p of [0, w / 2]) {
+        g.fillRect(p, 0, 2, h);
+        g.fillRect(0, p, w, 2);
+      }
+    },
+    false,
+  );
+  const normal = canvasTex(
+    256,
+    256,
+    (g, w, h) => {
+      g.fillStyle = "rgb(128,128,255)";
+      g.fillRect(0, 0, w, h);
+      for (const p of [0, w / 2]) {
+        // nat cekung
+        g.fillStyle = "rgb(100,128,240)";
+        g.fillRect(p, 0, 1, h);
+        g.fillStyle = "rgb(156,128,240)";
+        g.fillRect(p + 1, 0, 1, h);
+        g.fillStyle = "rgb(128,156,240)";
+        g.fillRect(0, p, w, 1);
+        g.fillStyle = "rgb(128,100,240)";
+        g.fillRect(0, p + 1, w, 1);
+      }
+    },
+    false,
+  );
   return { map, rough, normal, period: 1.2 };
 }
 
@@ -76,31 +123,59 @@ function granit(base = [222, 216, 205]) {
 function marmer() {
   const r = rng(31);
   const map = canvasTex(512, 1024, (g, w, h) => {
-    g.fillStyle = '#c9c9c6'; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(${r() < 0.5 ? '235,235,232' : '160,160,158'},0.08)`; g.beginPath(); g.arc(r() * w, r() * h, 30 + r() * 120, 0, 7); g.fill(); }
+    g.fillStyle = "#c9c9c6";
+    g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 60; i++) {
+      g.fillStyle = `rgba(${r() < 0.5 ? "235,235,232" : "160,160,158"},0.08)`;
+      g.beginPath();
+      g.arc(r() * w, r() * h, 30 + r() * 120, 0, 7);
+      g.fill();
+    }
     // urat diagonal
     for (let i = 0; i < 26; i++) {
       g.strokeStyle = `rgba(${90 + r() * 50},${90 + r() * 50},${95 + r() * 50},${0.25 + r() * 0.45})`;
       g.lineWidth = 0.6 + r() * 2.4;
-      let x = r() * w * 1.4 - w * 0.2, y = -20;
-      g.beginPath(); g.moveTo(x, y);
-      while (y < h + 20) { x += (r() - 0.35) * 26; y += 14 + r() * 26; g.lineTo(x, y); }
+      let x = r() * w * 1.4 - w * 0.2,
+        y = -20;
+      g.beginPath();
+      g.moveTo(x, y);
+      while (y < h + 20) {
+        x += (r() - 0.35) * 26;
+        y += 14 + r() * 26;
+        g.lineTo(x, y);
+      }
       g.stroke();
     }
-    g.fillStyle = 'rgba(110,110,108,0.85)';
-    g.fillRect(0, 0, w, 2); g.fillRect(0, h / 2, w, 2); g.fillRect(0, 0, 2, h); g.fillRect(w / 2, 0, 2, h);
+    g.fillStyle = "rgba(110,110,108,0.85)";
+    g.fillRect(0, 0, w, 2);
+    g.fillRect(0, h / 2, w, 2);
+    g.fillRect(0, 0, 2, h);
+    g.fillRect(w / 2, 0, 2, h);
   });
   map.repeat.set(1 / 1.2, 1 / 2.4);
   return map;
 }
 
 // papan nama / teks (gerbang, nomor rumah)
-export function textTex(lines, { w = 1024, h = 256, bg = '#1f2326', fg = '#e9e4d8', font = '600 120px "Plus Jakarta Sans", sans-serif' } = {}) {
+export function textTex(
+  lines,
+  {
+    w = 1024,
+    h = 256,
+    bg = "#1f2326",
+    fg = "#e9e4d8",
+    font = '600 120px "Plus Jakarta Sans", sans-serif',
+  } = {},
+) {
   const t = canvasTex(w, h, (g) => {
-    g.fillStyle = bg; g.fillRect(0, 0, w, h);
-    g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = font;
+    g.fillStyle = bg;
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = fg;
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.font = font;
     const L = [].concat(lines);
-    L.forEach((s, i) => g.fillText(s, w / 2, h * (i + 0.5) / L.length + 4));
+    L.forEach((s, i) => g.fillText(s, w / 2, (h * (i + 0.5)) / L.length + 4));
   });
   t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
   return t;
@@ -109,74 +184,198 @@ export function textTex(lines, { w = 1024, h = 256, bg = '#1f2326', fg = '#e9e4d
 // ------------------------------------------------------------ material
 export function createMaterials() {
   const M = {};
-  const std = (name, o) => (M[name] = new THREE.MeshStandardMaterial({ name: 'MAT_' + name, ...o }));
+  const std = (name, o) =>
+    (M[name] = new THREE.MeshStandardMaterial({ name: "MAT_" + name, ...o }));
   const scan = (key, period, rot = 0, small = false) => {
-    const s = small ? '_512' : '';
-    return { map: scaled(load(`${key}/albedo${s}.jpg`, true), period, rot), normalMap: scaled(load(`${key}/normal${s}.jpg`), period, rot), roughnessMap: scaled(load(`${key}/rough${s}.jpg`), period, rot) };
+    const s = small ? "_512" : "";
+    return {
+      map: scaled(load(`${key}/albedo${s}.jpg`, true), period, rot),
+      normalMap: scaled(load(`${key}/normal${s}.jpg`), period, rot),
+      roughnessMap: scaled(load(`${key}/rough${s}.jpg`), period, rot),
+    };
   };
   // plester dinding: hanya normal + roughness (warna dari cat, bisa diganti)
-  const plester = (period = 3) => ({ normalMap: scaled(load('Cat_Dinding_Luar/normal.jpg'), period), normalScale: new THREE.Vector2(0.6, 0.6) });
+  const plester = (period = 3) => ({
+    normalMap: scaled(load("Cat_Dinding_Luar/normal.jpg"), period),
+    normalScale: new THREE.Vector2(0.6, 0.6),
+  });
 
   // fasad
-  std('Dinding_Luar', { color: '#bcb7ae', roughness: 0.92, ...plester() });
-  std('Putih', { color: '#f3f2ee', roughness: 0.85, ...plester() });
-  std('Charcoal', { color: '#3d3e40', roughness: 0.8, ...plester() });
-  std('Kayu_Fasad', { color: '#f4b08a', roughness: 1, ...scan('Kayu_Louver', 1.8, Math.PI / 2) });
-  std('Marmer', { color: '#ffffff', roughness: 0.35, map: marmer() });
-  std('Alu_Hitam', { color: '#1d1e20', roughness: 0.38, metalness: 0.55 });
-  std('Besi_Pagar', { color: '#2a2b2d', roughness: 0.55, metalness: 0.4 });
-  M.Kaca = new THREE.MeshPhysicalMaterial({ name: 'MAT_Kaca', color: '#a7b9c0', roughness: 0.04, metalness: 0.1, transparent: true, opacity: 0.3, envMapIntensity: 1.4 });
-  M.Kaca_Buram = new THREE.MeshPhysicalMaterial({ name: 'MAT_Kaca_Buram', color: '#dfe6e8', roughness: 0.5, transparent: true, opacity: 0.75 });
-  std('Beton', { color: '#d8d5cf', roughness: 1, ...scan('Beton', 2.0) });
-  std('Beton_Halus', { color: '#bdbab3', roughness: 0.9, ...plester(2) });
-  std('Rumput', { color: '#ffffff', roughness: 1, ...scan('Rumput', 2.5, 0, true) });
-  std('Tanah', { color: '#5a4636', roughness: 1 });
-  std('Roster', { color: '#e7e4dd', roughness: 0.9 });
-  std('Atap_Membran', { color: '#8f8d88', roughness: 0.95 });
+  std("Dinding_Luar", { color: "#bcb7ae", roughness: 0.92, ...plester() });
+  std("Putih", { color: "#f3f2ee", roughness: 0.85, ...plester() });
+  std("Charcoal", { color: "#3d3e40", roughness: 0.8, ...plester() });
+  std("Kayu_Fasad", {
+    color: "#f4b08a",
+    roughness: 1,
+    ...scan("Kayu_Louver", 1.8, Math.PI / 2),
+  });
+  std("Marmer", { color: "#ffffff", roughness: 0.35, map: marmer() });
+  std("Alu_Hitam", { color: "#1d1e20", roughness: 0.38, metalness: 0.55 });
+  std("Besi_Pagar", { color: "#2a2b2d", roughness: 0.55, metalness: 0.4 });
+  M.Kaca = new THREE.MeshPhysicalMaterial({
+    name: "MAT_Kaca",
+    color: "#a7b9c0",
+    roughness: 0.04,
+    metalness: 0.1,
+    transparent: true,
+    opacity: 0.3,
+    envMapIntensity: 1.4,
+  });
+  M.Kaca_Buram = new THREE.MeshPhysicalMaterial({
+    name: "MAT_Kaca_Buram",
+    color: "#dfe6e8",
+    roughness: 0.5,
+    transparent: true,
+    opacity: 0.75,
+  });
+  std("Beton", { color: "#d8d5cf", roughness: 1, ...scan("Beton", 2.0) });
+  std("Beton_Halus", { color: "#bdbab3", roughness: 0.9, ...plester(2) });
+  std("Rumput", {
+    color: "#ffffff",
+    roughness: 1,
+    ...scan("Rumput", 2.5, 0, true),
+  });
+  std("Tanah", { color: "#5a4636", roughness: 1 });
+  std("Roster", { color: "#e7e4dd", roughness: 0.9 });
+  std("Atap_Membran", { color: "#8f8d88", roughness: 0.95 });
 
   // dalam rumah
-  std('Dinding_Dalam', { color: '#F6F5F1', roughness: 0.95, ...plester() });
-  std('Plafon', { color: '#fbfaf7', roughness: 0.95, ...plester(3) });
+  std("Dinding_Dalam", { color: "#F6F5F1", roughness: 0.95, ...plester() });
+  std("Plafon", { color: "#fbfaf7", roughness: 0.95, ...plester(3) });
   const gr = granit();
-  std('Lantai_Granit', { color: '#ffffff', map: scaled(gr.map, gr.period), roughnessMap: scaled(gr.rough, gr.period), normalMap: scaled(gr.normal, gr.period), roughness: 1 });
+  std("Lantai_Granit", {
+    color: "#ffffff",
+    map: scaled(gr.map, gr.period),
+    roughnessMap: scaled(gr.rough, gr.period),
+    normalMap: scaled(gr.normal, gr.period),
+    roughness: 1,
+  });
   M.Lantai_Granit.userData.periode = gr.period;
-  std('Keramik_Abu', { color: '#ffffff', roughness: 1, ...scan('Keramik20_Abu', 1.8) });
+  std("Keramik_Abu", {
+    color: "#ffffff",
+    roughness: 1,
+    ...scan("Keramik20_Abu", 1.8),
+  });
   M.Keramik_Abu.userData.periode = 1.8;
-  const km = { map: scaled(load('keramik_dinding_km_albedo.jpg', true), 0.6), normalMap: scaled(load('keramik_dinding_km_normal.jpg'), 0.6), roughnessMap: scaled(load('keramik_dinding_km_rough.jpg'), 0.6) };
-  std('Keramik_Dinding', { color: '#e4e2de', roughness: 1, ...km });
-  std('Kayu_Louver', { color: '#ffffff', roughness: 1, ...scan('Kayu_Louver', 1.8, Math.PI / 2) });   // oak: lantai kayu, furnitur
+  const km = {
+    map: scaled(load("keramik_dinding_km_albedo.jpg", true), 0.6),
+    normalMap: scaled(load("keramik_dinding_km_normal.jpg"), 0.6),
+    roughnessMap: scaled(load("keramik_dinding_km_rough.jpg"), 0.6),
+  };
+  std("Keramik_Dinding", { color: "#e4e2de", roughness: 1, ...km });
+  std("Kayu_Louver", {
+    color: "#ffffff",
+    roughness: 1,
+    ...scan("Kayu_Louver", 1.8, Math.PI / 2),
+  }); // oak: lantai kayu, furnitur
   M.Kayu_Louver.userData.periode = 1.8;
-  std('Kayu_Pintu', { color: '#ffffff', roughness: 1, ...scan('Kayu_Pintu', 2.0, Math.PI / 2) });
-  std('Kayu_Pintu_Depan', { color: '#c98a6a', roughness: 1, ...scan('Kayu_Pintu', 2.0, Math.PI / 2) });
-  std('Kusen_Merah', { color: '#7a3b2a', roughness: 0.55, metalness: 0.2 });
-  std('Pintu_Dalam', { color: '#efede8', roughness: 0.6 });
-  std('Kain_Gorden', { color: '#ece6da', roughness: 1, side: THREE.DoubleSide, map: scaled(load('linen_albedo.jpg', true), 0.8), normalMap: scaled(load('linen_normal.jpg'), 0.8) });
-  std('Porselen', { color: '#f4f3f0', roughness: 0.18 });
-  std('Krom', { color: '#c9cbce', roughness: 0.15, metalness: 1 });
-  std('Cermin', { color: '#e3e8ec', roughness: 0.02, metalness: 1 });
-  std('Granit_Hitam', { color: '#242424', roughness: 0.25 });
-  std('Kabinet_Putih', { color: '#e9e6df', roughness: 0.45 });
-  std('Kabinet_Kayu', { color: '#ffffff', roughness: 1, ...scan('Kayu_Louver', 1.8) });
-  std('Plastik_Putih', { color: '#f0f0ee', roughness: 0.4 });
-  std('Lampu', { color: '#fffaf0', emissive: '#ffd9a8', emissiveIntensity: 1.5, roughness: 0.4 });
-  std('Lampu_Teras', { color: '#fffaf0', emissive: '#ffd9a8', emissiveIntensity: 1.5, roughness: 0.4 });
+  std("Kayu_Pintu", {
+    color: "#ffffff",
+    roughness: 1,
+    ...scan("Kayu_Pintu", 2.0, Math.PI / 2),
+  });
+  std("Kayu_Pintu_Depan", {
+    color: "#c98a6a",
+    roughness: 1,
+    ...scan("Kayu_Pintu", 2.0, Math.PI / 2),
+  });
+  std("Kusen_Merah", { color: "#7a3b2a", roughness: 0.55, metalness: 0.2 });
+  std("Pintu_Dalam", { color: "#efede8", roughness: 0.6 });
+  std("Kain_Gorden", {
+    color: "#ece6da",
+    roughness: 1,
+    side: THREE.DoubleSide,
+    map: scaled(load("linen_albedo.jpg", true), 0.8),
+    normalMap: scaled(load("linen_normal.jpg"), 0.8),
+  });
+  std("Porselen", { color: "#f4f3f0", roughness: 0.18 });
+  std("Krom", { color: "#c9cbce", roughness: 0.15, metalness: 1 });
+  std("Cermin", { color: "#e3e8ec", roughness: 0.02, metalness: 1 });
+  std("Granit_Hitam", { color: "#242424", roughness: 0.25 });
+  std("Kabinet_Putih", { color: "#e9e6df", roughness: 0.45 });
+  std("Kabinet_Kayu", {
+    color: "#ffffff",
+    roughness: 1,
+    ...scan("Kayu_Louver", 1.8),
+  });
+  std("Plastik_Putih", { color: "#f0f0ee", roughness: 0.4 });
+  std("Lampu", {
+    color: "#fffaf0",
+    emissive: "#ffd9a8",
+    emissiveIntensity: 1.5,
+    roughness: 0.4,
+  });
+  std("Lampu_Teras", {
+    color: "#fffaf0",
+    emissive: "#ffd9a8",
+    emissiveIntensity: 1.5,
+    roughness: 0.4,
+  });
 
   // lingkungan (tekstur 512 px, dilihat dari jauh)
-  std('Aspal', { color: '#ffffff', roughness: 1, ...scan('Aspal', 3.0, 0, true) });
-  std('Paving', { color: '#ffffff', roughness: 1, ...scan('Paving_Carport', 1.8, 0, true) });
-  std('Genteng', { color: '#ffffff', roughness: 1, ...scan('Genteng', 4.0, 0, true) });
-  std('Beton_Lingkungan', { color: '#cfccc6', roughness: 1, ...scan('Beton', 2.0, 0, true) });
+  std("Aspal", {
+    color: "#ffffff",
+    roughness: 1,
+    ...scan("Aspal", 3.0, 0, true),
+  });
+  std("Paving", {
+    color: "#ffffff",
+    roughness: 1,
+    ...scan("Paving_Carport", 1.8, 0, true),
+  });
+  std("Genteng", {
+    color: "#ffffff",
+    roughness: 1,
+    ...scan("Genteng", 4.0, 0, true),
+  });
+  std("Beton_Lingkungan", {
+    color: "#cfccc6",
+    roughness: 1,
+    ...scan("Beton", 2.0, 0, true),
+  });
   // nama material ini dibaca lingkungan.js rumah-1 untuk efek malam
-  std('Lampu_Jalan_Emisi', { color: '#fff6e5', emissive: '#ffe2bd', emissiveIntensity: 0.15 });
-  std('Lampu_Teras_Emisi', { color: '#fff6e5', emissive: '#ffd9a8', emissiveIntensity: 0.1 });
-  std('Kaca_Tetangga_Lampu', { color: '#2b3338', roughness: 0.15, metalness: 0.3, emissive: '#ffcf96', emissiveIntensity: 0 });
-  std('Kaca_Tetangga', { color: '#2b3338', roughness: 0.15, metalness: 0.3 });
+  std("Lampu_Jalan_Emisi", {
+    color: "#fff6e5",
+    emissive: "#ffe2bd",
+    emissiveIntensity: 0.15,
+  });
+  std("Lampu_Teras_Emisi", {
+    color: "#fff6e5",
+    emissive: "#ffd9a8",
+    emissiveIntensity: 0.1,
+  });
+  std("Kaca_Tetangga_Lampu", {
+    color: "#2b3338",
+    roughness: 0.15,
+    metalness: 0.3,
+    emissive: "#ffcf96",
+    emissiveIntensity: 0,
+  });
+  std("Kaca_Tetangga", { color: "#2b3338", roughness: 0.15, metalness: 0.3 });
 
   // kartu daun (pohon & semak); nama MAT_Kartu_* -> patchLeaf (goyang angin)
-  for (const n of ['ketapang', 'mangga', 'palem', 'pucukmerah', 'tabebuya', 'bugenvil']) {
-    const t = load(`daun_${n}.png`, true); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
-    M['Kartu_' + n] = new THREE.MeshStandardMaterial({ name: 'MAT_Kartu_' + n, map: t, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.85 });
+  for (const n of [
+    "ketapang",
+    "mangga",
+    "palem",
+    "pucukmerah",
+    "tabebuya",
+    "bugenvil",
+  ]) {
+    const t = load(`daun_${n}.png`, true);
+    t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+    M["Kartu_" + n] = new THREE.MeshStandardMaterial({
+      name: "MAT_Kartu_" + n,
+      map: t,
+      alphaTest: 0.5,
+      side: THREE.DoubleSide,
+      roughness: 0.85,
+    });
   }
-  M.Batang = new THREE.MeshStandardMaterial({ name: 'MAT_Batang', color: '#5b4636', roughness: 1 });
+  M.Batang = new THREE.MeshStandardMaterial({
+    name: "MAT_Batang",
+    color: "#5b4636",
+    roughness: 1,
+  });
   return M;
 }
