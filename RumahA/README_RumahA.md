@@ -176,11 +176,14 @@ Masukan dosen: tekstur tidak realistis. Perbaikannya ada di tiga lapis:
 | `Paving_Carport` | Poly Haven: patterned_paving_02 | 1.8 m | – | – |
 | `Plafon` | Poly Haven: beige_wall_001 | 3.0 m | – | detail netral |
 | `Rumput` | Poly Haven: leafy_grass | 2.5 m | – | – |
+| `Keramik40_Putih` (lantai, teras) | ambientCG: Tiles002 | 0.8 m (2×2 ubin) | – | potongan 2×2 ubin |
+| `Keramik_Dinding_KM` (dinding KM, backsplash) | ambientCG: Tiles105 | 0.5 m (2×2 ubin) | – | potongan 2×2 ubin |
+| `Linen` (gorden, jok kursi) | ambientCG: Fabric032 | 0.2–0.25 m | – | faktor warna material dikoreksi |
 
    Dinding memakai `beige_wall_001` sebagai **peta detail netral** (tanpa warna): tekstur plester
    tetap terlihat, tapi warna cat diatur dari material, jadi fitur ganti warna dinding tetap jalan.
-   Lantai keramik putih dalam rumah tetap prosedural karena harus sama dengan foto mitra
-   (40×40 putih mengilap), tapi kini punya tepi ubin membulat, nat cekung, roughness tidak rata, dan AO.
+   Lantai keramik 40×40, keramik dinding kamar mandi, dan kain linen yang dulu prosedural kini juga
+   memakai scan CC0 ambientCG (lihat tabel). Yang masih prosedural hanya kartu daun.
    Kredit tekstur juga tersimpan di model: `RumahA.userData.kredit_tekstur`.
 
 2. **Material PBR lengkap.** `build_rumahA.py` memasang warna + normal + roughness + AO
@@ -299,16 +302,15 @@ Atau dengan Blender terpasang:
 
 - Rumah: ±15.600 segitiga, 102 mesh, 6 daun pintu, GLB ±7,3 MB (tekstur JPEG 512–1024 px + PNG kartu daun).
 - Lingkungan: ±42.106 segitiga. 130 mesh (digabung per material). GLB ±4.9 MB (tekstur 512 px).
-- Material PBR: tekstur scan CC0, tekstur prosedural (keramik putih, linen, dinding KM, kartu daun), warna polos untuk logam/kaca/plastik.
+- Material PBR: tekstur scan CC0 (termasuk keramik lantai, keramik dinding KM, dan linen), tekstur prosedural kartu daun, warna polos untuk logam/kaca/plastik.
 
 ## Yang masih perlu diganti / ditambah
 
 1. Denah asli dari mitra → ubah angka di `layout_rumahA.py`.
-2. Keramik putih lantai masih prosedural; kalau dapat scan keramik putih 40×40 yang cocok, pasang ke `Keramik40_Putih`.
-3. Furnitur kotak → model low-poly (catat sumber & lisensi di README proyek).
-4. Arah fasad asli untuk simulasi matahari.
+2. Furnitur kotak → model low-poly (catat sumber & lisensi di README proyek).
+3. Arah fasad asli untuk simulasi matahari.
 
 ## Catatan penggunaan AI
 
-Script generator (rumah & lingkungan perumahan), data dummy, tekstur prosedural & kartu daun, animasi warga/kendaraan, suara prosedural, pemrosesan tekstur scan, dan pengaturan
+Script generator (rumah & lingkungan perumahan), data dummy, kartu daun prosedural, animasi warga/kendaraan, suara prosedural, pemrosesan tekstur scan, dan pengaturan
 pencahayaan disusun dengan bantuan **Claude (Anthropic)**. Tekstur scan & HDRI dari Poly Haven/ambientCG (CC0). Pustaka `three-mesh-bvh` (MIT, Garrett Johnson) dan N8AO (CC0). Cantumkan ini di laporan sesuai ketentuan FP.
